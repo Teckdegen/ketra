@@ -5,7 +5,8 @@
   "license": "MIT",
   "scripts": {
     "compile": "hardhat compile",
-    "deploy": "hardhat run scripts/deploy.js --network robinhood",
+    "deploy": "hardhat run scripts/deploy.js --network elysium",
+    "deploy:robinhood": "hardhat run scripts/deploy.js --network robinhood",
     "prepare:key": "node js/prepare-cli.js"
   },
   "devDependencies": {

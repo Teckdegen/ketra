@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-const EXPLORER = "https://robinhoodchain.blockscout.com";
+const EXPLORER = "https://elysium.kinetiq.xyz/explorer";
+/** $KTR was issued on Robinhood Chain. */
+const KTR_EXPLORER = "https://robinhoodchain.blockscout.com";
 const KTR_TOKEN = "0x7e3d67c36493225805a91fe17a3f6afda65079d8";
 
 const toc = [
@@ -14,7 +16,7 @@ const toc = [
   { id: "batch", label: "Batches and allowlists" },
   { id: "fees", label: "Fees" },
   { id: "ktr", label: "$KTR" },
-  { id: "robinhood", label: "Robinhood Chain" },
+  { id: "elysium", label: "Elysium" },
   { id: "contracts", label: "Contracts" },
   { id: "defi", label: "What you can do" },
   { id: "create", label: "Creating an account" },
@@ -50,27 +52,15 @@ const nav = [
   },
 ];
 
-const ketraContracts = [
-  { name: "Factory", address: "0x72FEE9b929eCdCd7517888ce3305614B4722808c", note: "CREATE2 deploy of key blobs and accounts" },
-  { name: "MLDSA44 verifier", address: "0x91c02D5Ac2F0616cE87D63b5418f8567AE07362a", note: "On chain signature check" },
-  { name: "SHAKE helper", address: "0x31cC22Cc0e9Bf60293a04cA69743001bd2A53826", note: "Pinned hash helper for the verifier" },
-  { name: "$KTR", address: "0x7e3d67c36493225805a91fe17a3f6afda65079d8", note: "Fee burn token" },
-];
+/** Factory, verifier and helper addresses on Elysium go here once the protocol is deployed there. */
+const ketraContracts: { name: string; address: string; note: string }[] = [];
 
 const chainContracts = [
-  { name: "WETH", address: "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73", note: "Wrapped ETH", logo: "/logos/weth.svg" },
-  { name: "USDG", address: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168", note: "Stable used in supply and swaps", logo: "/logos/usdg.svg" },
-  { name: "Uniswap SwapRouter02", address: "0xCaf681a66D020601342297493863E78C959E5cb2", note: "v3 exactInputSingle", logo: "/logos/uniswap.svg" },
-  { name: "Uniswap v3 factory", address: "0x1f7d7550B1b028f7571E69A784071F0205FD2EfA", note: "Pool factory", logo: "/logos/uniswap.svg" },
-  { name: "Universal Router", address: "0x8876789976dEcBfCbBbe364623C63652db8C0904", note: "v4 swap path", logo: "/logos/uniswap.svg" },
-  { name: "Permit2", address: "0x000000000022D473030F116dDEE9F6B43aC78BA3", note: "Allowance path for v4", logo: null },
-  { name: "v4 PoolManager", address: "0x8366a39CC670B4001A1121B8F6A443A643e40951", note: "Pool manager", logo: "/logos/uniswap.svg" },
-  { name: "Morpho Blue", address: "0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010", note: "USDG / bSPY supply market", logo: "/logos/morpho.png" },
-  { name: "bSPY", address: "0xC3ED4a5A7dB4102F4Ed37Af26ef0d3f21e2360c1", note: "Morpho market collateral", logo: "/logos/bspy.png" },
-  { name: "Morpho oracle", address: "0xac6E0472981877dcebb1527E417b5CB6133721b3", note: "Market oracle", logo: "/logos/morpho.png" },
-  { name: "Morpho IRM", address: "0x2BD3d5965B26B51814AC95127B2b80dD6CcC0fa1", note: "Interest rate model", logo: "/logos/morpho.png" },
-  { name: "Steakhouse USDG vault", address: "0xBeEff033F34C046626B8D0A041844C5d1A5409dd", note: "ERC4626 vault", logo: "/logos/steakhouse.png" },
-  { name: "Lighter", address: "0x94bAB9693Ba2f6358507eFfcbd372b0660AFfF9d", note: "USDG margin deposit", logo: "/logos/lighter.png" },
+  { name: "WHYPE", address: "0xbA876237B0F021A6c6D852d6c26E107997cC5E81", note: "Wrapped HYPE", logo: "https://assets.relay.link/icons/currencies/hype.png" },
+  { name: "USDC", address: "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65", note: "Stable bridged in and out with Relay", logo: "https://assets.coingecko.com/coins/images/6319/small/usdc.png" },
+  { name: "Relay depository", address: "0x4cd00E387622C35bDDB9b4c962C136462338BC31", note: "Bridge deposits from the account", logo: null },
+  { name: "Relay router", address: "0x0729e2a4716D9f7dd17858D5D504426D228697F7", note: "Swaps on Elysium", logo: null },
+  { name: "Multicall3", address: "0xcA11bde05977b3631167028862bE2a173976CA11", note: "Balance reads", logo: null },
 ];
 
 function NavIcon({ kind }: { kind: "play" | "book" | "list" }) {
@@ -253,13 +243,13 @@ export function Docs() {
               </button>
             </div>
             <p className="mt-4 text-[17px] leading-7 text-[#3a3a3a]">
-              Quantum resistant wallet for Robinhood Chain. Assets sit on a smart account. Only an MLDSA44 signature can move them. This page is the full product and protocol guide, including every contract address you can verify on the explorer.
+              Quantum resistant wallet for Elysium. Assets sit on a smart account. Only an MLDSA44 signature can move them. This page is the full product and protocol guide, including every contract address you can verify on the explorer.
             </p>
 
             <section id="start" className="docs-prose scroll-mt-24 pt-12">
               <h2>Start here</h2>
               <p>
-                Ketra is a smart account wallet. Your ETH and tokens sit on a contract that is your account. That contract will not move anything unless an MLDSA44 signature says yes. The outer transaction sender only pays gas. It is never treated as the owner.
+                Ketra is a smart account wallet. Your HYPE and tokens sit on a contract that is your account. That contract will not move anything unless an MLDSA44 signature says yes. The outer transaction sender only pays gas. It is never treated as the owner.
               </p>
               <div className="docs-callout">
                 <p className="font-medium text-black">The short version</p>
@@ -268,7 +258,7 @@ export function Docs() {
                 </p>
               </div>
               <p>
-                You can use Ketra in the browser at wallet.ketra.network, through the desktop apps for Windows 10+ and Linux x64, or the Android APK. Chrome, Brave, Edge, macOS, App Store, and Google Play are not shipping yet.
+                You use Ketra in the browser at wallet.ketra.network.
               </p>
             </section>
 
@@ -278,7 +268,7 @@ export function Docs() {
                 When you create a Ketra wallet, the factory deploys a public key blob and then a KetraAccount pointed at that blob. Balances live at the account address. There is no admin withdraw. There is no upgrade path. There is no function that treats msg.sender or an ECDSA recover as ownership.
               </p>
               <ul>
-                <li>ETH and ERC20 tokens sit on the account address.</li>
+                <li>HYPE and ERC20 tokens sit on the account address.</li>
                 <li>The account address can be predicted with CREATE2 before deploy, so you can fund it early.</li>
                 <li>Spending only runs inside execute, and only after signature, nonce, deadline, and value checks pass.</li>
                 <li>Domain string for new accounts is KETRA_V1. Protocol version is 1.</li>
@@ -331,7 +321,7 @@ export function Docs() {
                 <li>This account address</li>
                 <li>The current nonce</li>
                 <li>The deadline as a unix timestamp</li>
-                <li>attachedValue, the ETH that must arrive with execute</li>
+                <li>attachedValue, the HYPE that must arrive with execute</li>
                 <li>keccak256 of the full steps list</li>
               </ul>
               <p>
@@ -356,14 +346,14 @@ export function Docs() {
                 <li>It advances the nonce, then runs the steps in order under a reentrancy lock.</li>
               </ol>
               <p>
-                Built in action ids cover call, send ETH, send token, approve, Uniswap v2 and v3 style swaps, add or remove v2 liquidity, and allowlist edits. Robinhood product flows such as Morpho, Steakhouse, Uniswap v4, and Lighter are signed call batches on top of those primitives.
+                Built in action ids cover call, send HYPE, send token, approve, Uniswap v2 and v3 style swaps, add or remove v2 liquidity, and allowlist edits. Relay swaps and bridges are signed call batches on top of those primitives.
               </p>
             </section>
 
             <section id="batch" className="docs-prose scroll-mt-24 pt-12">
               <h2>Batches and allowlists</h2>
               <p>
-                One signature can cover several steps. A later step can use an allowlist change made earlier in the same batch. That is how a swap or a Morpho supply can allow a contract, approve a token, call the protocol, then set the approval back to zero before the batch ends.
+                One signature can cover several steps. A later step can use an allowlist change made earlier in the same batch. That is how a Relay swap or bridge can allow a contract, approve a token, call the protocol, then set the approval back to zero before the batch ends.
               </p>
               <p>
                 Generic calls do not go to random addresses. The owner must allow the target first. The calldata is still inside the signed steps, so the owner is approving the exact call, not a blank check. An approval left open at the end of a batch is rejected.
@@ -372,7 +362,7 @@ export function Docs() {
 
             <section id="fees" className="docs-prose scroll-mt-24 pt-12">
               <h2>Fees</h2>
-              <p>Ketra takes a small cut on the asset that moves. Network gas is separate and paid by the gas payer in ETH.</p>
+              <p>Ketra takes a small cut on the asset that moves. Network gas is separate and paid by the gas payer in HYPE.</p>
               <div className="docs-table">
                 <table>
                   <thead>
@@ -383,7 +373,7 @@ export function Docs() {
                   </thead>
                   <tbody>
                     <tr>
-                      <td>Send ETH or a token</td>
+                      <td>Send HYPE or a token</td>
                       <td>0.1%</td>
                     </tr>
                     <tr>
@@ -395,7 +385,7 @@ export function Docs() {
                       <td>Free</td>
                     </tr>
                     <tr>
-                      <td>Wrap or unwrap WETH by itself</td>
+                      <td>Wrap or unwrap WHYPE by itself</td>
                       <td>Free</td>
                     </tr>
                   </tbody>
@@ -413,7 +403,7 @@ export function Docs() {
               </p>
               <p className="not-prose flex flex-wrap items-center gap-3 pt-1 pb-2">
                 <a
-                  href={`${EXPLORER}/token/${KTR_TOKEN}`}
+                  href={`${KTR_EXPLORER}/token/${KTR_TOKEN}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-[13px] font-medium text-[#666] underline decoration-[#d5d0c8] underline-offset-4 hover:text-black hover:decoration-black"
@@ -427,32 +417,31 @@ export function Docs() {
                 <li>More usage means more fees, which means more buy-and-burn pressure on $KTR.</li>
               </ul>
               <p>
-                Short form: fees from the product fund the burn. $KTR is not a second owner key and it cannot spend from a Ketra account. Network gas on Robinhood Chain remains ETH.
+                Short form: fees from the product fund the burn. $KTR is not a second owner key and it cannot spend from a Ketra account. Network gas on Elysium is HYPE.
               </p>
               <div className="docs-note">
                 <p>
-                  The burn share is 30% of protocol fees collected by Ketra; it is separate from Robinhood Chain gas paid in ETH.
+                  The burn share is 30% of protocol fees collected by Ketra; it is separate from Elysium gas paid in HYPE.
                 </p>
               </div>
             </section>
 
-            <section id="robinhood" className="docs-prose scroll-mt-24 pt-12">
-              <h2>Robinhood Chain</h2>
+            <section id="elysium" className="docs-prose scroll-mt-24 pt-12">
+              <h2>Elysium</h2>
               <p>
-                Ketra spends on Robinhood Chain mainnet. Chain id is 4663. Public RPC is https://rpc.mainnet.chain.robinhood.com. Explorer is robinhoodchain.blockscout.com. Native asset is ETH. Product flows also wire USDG.
+                Ketra spends on Elysium mainnet, Kinetiq&apos;s Arbitrum Orbit chain that settles to HyperEVM. Chain id is 99901. Public RPC is https://rpc.elysium.kinetiq.xyz. Explorer is elysium.kinetiq.xyz/explorer. Gas is paid in HYPE.
               </p>
               <ul>
-                <li>Factory deployment block reference: 90009810</li>
-                <li>Wired Morpho market id: 0xb1453a889f92101054ab8095e0cc5e303f8c797f6ece3f688c7a1e1780a134a6</li>
-                <li>Morpho LLTV for that market: 62.5%</li>
-                <li>Lighter USDG asset index: 3, perps route: 0</li>
+                <li>Swaps on Elysium and bridges to other chains go through Relay.</li>
+                <li>Bridging in: Relay gives a one-time deposit address on the chain you send from, and delivers HYPE or USDC to your account.</li>
+                <li>Bridging out: you sign the Relay deposit from your account like any other spend, to an address you control on the other chain.</li>
               </ul>
             </section>
 
             <section id="contracts" className="docs-prose scroll-mt-24 pt-12">
               <h2>Contracts</h2>
               <p>
-                Verify these on the explorer before you trust a frontend. Ketra protocol contracts first, then the Robinhood integrations the wallet talks to.
+                Verify these on the explorer before you trust a frontend. Ketra protocol contracts first, then the Elysium contracts the wallet talks to.
               </p>
 
               <h3 className="mt-8 font-[family-name:var(--font-instrument-serif)] text-[1.35rem] font-normal text-black">Ketra protocol</h3>
@@ -466,6 +455,11 @@ export function Docs() {
                     </tr>
                   </thead>
                   <tbody>
+                    {ketraContracts.length === 0 ? (
+                      <tr>
+                        <td colSpan={3}>Factory, verifier and helper addresses are published here once the protocol is deployed on Elysium.</td>
+                      </tr>
+                    ) : null}
                     {ketraContracts.map((row) => (
                       <tr key={row.address}>
                         <td>{row.name}</td>
@@ -479,7 +473,7 @@ export function Docs() {
                 </table>
               </div>
 
-              <h3 className="mt-10 font-[family-name:var(--font-instrument-serif)] text-[1.35rem] font-normal text-black">Robinhood integrations</h3>
+              <h3 className="mt-10 font-[family-name:var(--font-instrument-serif)] text-[1.35rem] font-normal text-black">Elysium integrations</h3>
               <div className="docs-table mt-3">
                 <table>
                   <thead>
@@ -523,12 +517,8 @@ export function Docs() {
               <h2>What you can do</h2>
               <div className="mt-4 flex flex-wrap gap-3">
                 {[
-                  { src: "/logos/uniswap.svg", label: "Uniswap" },
-                  { src: "/logos/morpho.png", label: "Morpho" },
-                  { src: "/logos/bspy.png", label: "bSPY" },
-                  { src: "/logos/steakhouse.png", label: "Steakhouse" },
-                  { src: "/logos/lighter.png", label: "Lighter" },
-                  { src: "/logos/weth.svg", label: "WETH" },
+                  { src: "https://assets.relay.link/icons/currencies/hype.png", label: "HYPE" },
+                  { src: "https://assets.coingecko.com/coins/images/6319/small/usdc.png", label: "USDC" },
                 ].map((item) => (
                   <span key={item.label} className="inline-flex items-center gap-2 rounded-full border border-[#ebe7e0] bg-white px-3 py-1.5 text-[13px]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -538,11 +528,10 @@ export function Docs() {
                 ))}
               </div>
               <ul>
-                <li>Send ETH or tokens from the account</li>
-                <li>Swap through Uniswap v3 SwapRouter02 and Uniswap v4 Universal Router paths</li>
-                <li>Supply USDG on Morpho against bSPY and withdraw that position</li>
-                <li>Deposit USDG into the Steakhouse vault and withdraw shares back to assets</li>
-                <li>Post USDG margin on Lighter. Orders and fills stay inside Lighter</li>
+                <li>Send HYPE or tokens from the account</li>
+                <li>Swap any Elysium token through Relay</li>
+                <li>Wrap and unwrap HYPE</li>
+                <li>Bridge HYPE or USDC in from other chains, and out to an address you control there</li>
               </ul>
               <div className="docs-note">
                 <p>
@@ -583,42 +572,9 @@ export function Docs() {
                       <td>Live</td>
                       <td>Modern browser at wallet.ketra.network</td>
                     </tr>
-                    <tr>
-                      <td>Windows desktop</td>
-                      <td>Live</td>
-                      <td>Windows 10 or newer, x64 installer (Ketra)</td>
-                    </tr>
-                    <tr>
-                      <td>Linux desktop</td>
-                      <td>Live</td>
-                      <td>Ubuntu/Debian x64 .deb installer (Ketra)</td>
-                    </tr>
-                    <tr>
-                      <td>Android APK</td>
-                      <td>Live</td>
-                      <td>Direct APK from Get started (sideload)</td>
-                    </tr>
-                    <tr>
-                      <td>macOS desktop</td>
-                      <td>Coming soon</td>
-                      <td>Intel and Apple Silicon builds planned</td>
-                    </tr>
-                    <tr>
-                      <td>Chrome / Brave / Edge</td>
-                      <td>Coming soon</td>
-                      <td></td>
-                    </tr>
-                    <tr>
-                      <td>App Store / Google Play</td>
-                      <td>Coming soon</td>
-                      <td>APK is live now; Play Store listing later</td>
-                    </tr>
                   </tbody>
                 </table>
               </div>
-              <p>
-                Desktop and Android builds open the same Ketra wallet surface inside a native shell. Download Windows, Linux, and the Android APK from Get started. The macOS shell is paused until we ship a build that covers Intel and Apple Silicon cleanly.
-              </p>
             </section>
 
             <section id="safety" className="docs-prose scroll-mt-24 pt-12">
@@ -636,7 +592,7 @@ export function Docs() {
             <section id="research" className="docs-prose scroll-mt-24 pt-12 pb-24">
               <h2>Research</h2>
               <p>
-                Ketra stands on public work. FIPS 204 standardizes MLDSA. The smallest parameter set is what the wallet signs with. Drafts around Ethereum precompiles and alternate signature registries explain the industry direction. They are not required for Ketra to run on Robinhood Chain today.
+                Ketra stands on public work. FIPS 204 standardizes MLDSA. The smallest parameter set is what the wallet signs with. Drafts around Ethereum precompiles and alternate signature registries explain the industry direction. They are not required for Ketra to run on Elysium today.
               </p>
               <p className="pt-2">
                 <a href="/get-started" className="font-medium text-black underline decoration-[#d5d0c8] underline-offset-4 hover:decoration-black">

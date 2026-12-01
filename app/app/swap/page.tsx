@@ -16,7 +16,7 @@ const routes: Record<NonNullable<Quote["version"]>, string> = {
   v2: "Uniswap v2",
   curve: "Pons bonding curve",
   multi: "Multi-hop",
-  wrap: "WETH contract",
+  wrap: "WHYPE contract",
 };
 
 export default function Swap() {
@@ -131,7 +131,7 @@ export default function Swap() {
     <div className="mx-auto max-w-[640px]">
       <h1 className="text-[2rem] font-medium tracking-[-0.03em]">Swap</h1>
       <p className="mt-2 text-[15px] text-[#8a8a8a]">
-        Pay with what you hold. Receive anything on Robinhood — typing searches automatically.
+        Pay with what you hold. Receive anything on Elysium — typing searches automatically.
       </p>
 
       <form onSubmit={review} className="mt-6 glass rounded-[28px] p-4 sm:p-5">

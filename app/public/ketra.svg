@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="122 106 302 300">
+  <!-- Ketra: |●⟩, a qubit in Dirac's ket notation. No background: it takes the color around it. -->
+  <g fill="#111">
+    <rect x="132" y="116" width="40" height="280" rx="4"/>
+    <circle cx="246" cy="256" r="38"/>
+    <path d="M300 116 H344 L414 256 L344 396 H300 L370 256 Z"/>
+  </g>
+</svg>

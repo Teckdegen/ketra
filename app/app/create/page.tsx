@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Welcome from "../welcome";
+import { useEffect } from "react";
 import { hasDeviceWallet, readWallets } from "@/lib/wallets";
+import { Connect } from "../connect";
 
 export default function Create() {
   const router = useRouter();
@@ -13,5 +13,5 @@ export default function Create() {
     if (hasDeviceWallet()) router.replace("/");
   }, [router]);
 
-  return <Welcome />;
+  return <Connect />;
 }

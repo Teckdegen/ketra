@@ -1,4 +1,4 @@
-export type SpendKind = "send" | "swap" | "morpho" | "steakhouse" | "morpho-withdraw" | "steakhouse-withdraw";
+export type SpendKind = "send" | "swap" | "bridge" | "morpho" | "steakhouse" | "morpho-withdraw" | "steakhouse-withdraw";
 
 export type SpendAsset = { symbol: string; logo: string; amount: string };
 
@@ -24,7 +24,7 @@ export type PreparedSpend = {
 
 export const stepNames: Record<number, string> = {
   1: "Call",
-  2: "Send ETH",
+  2: "Send HYPE",
   3: "Send token",
   4: "Approve",
   5: "Swap",

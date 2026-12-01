@@ -242,6 +242,12 @@ function Review() {
           </span>
         </Row>
 
+        {summary.kind === "bridge" && summary.route ? (
+          <Row label="Route">
+            <span>{summary.route}</span>
+          </Row>
+        ) : null}
+
         {summary.kind === "send" ? (
           <Row label="Sending">
             <span>

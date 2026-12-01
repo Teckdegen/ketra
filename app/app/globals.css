@@ -147,3 +147,99 @@ html.ketra-embed .shell-tabbar {
 html.ketra-embed .shell-rail-toggle {
   display: none !important;
 }
+
+/* Ketra perps: black and white. Dark follows the device unless the trader picks a mode (data-mode). */
+.trade-root {
+  --tr-page: #f4f4f4;
+  --tr-panel: #ffffff;
+  --tr-raised: #f1f1f1;
+  --tr-line: #e4e4e4;
+  --tr-grid: #f2f2f2;
+  --tr-text: #111111;
+  --tr-muted: #8a8a8a;
+  --tr-up: #12a150;
+  --tr-down: #d92d3f;
+  --tr-up-faint: rgba(18, 161, 80, 0.3);
+  --tr-down-faint: rgba(217, 45, 63, 0.3);
+  --tr-up-bar: rgba(18, 161, 80, 0.1);
+  --tr-down-bar: rgba(217, 45, 63, 0.1);
+  --tr-accent: #111111;
+  --tr-accent-text: #ffffff;
+  --tr-on-side: #ffffff;
+  color-scheme: light;
+}
+
+.trade-root[data-mode="dark"] {
+  --tr-page: #000000;
+  --tr-panel: #0a0a0a;
+  --tr-raised: #161616;
+  --tr-line: #222222;
+  --tr-grid: #141414;
+  --tr-text: #f5f5f5;
+  --tr-muted: #8a8a8a;
+  --tr-up: #22c47d;
+  --tr-down: #f0455a;
+  --tr-up-faint: rgba(34, 196, 125, 0.35);
+  --tr-down-faint: rgba(240, 69, 90, 0.35);
+  --tr-up-bar: rgba(34, 196, 125, 0.12);
+  --tr-down-bar: rgba(240, 69, 90, 0.12);
+  --tr-accent: #ffffff;
+  --tr-accent-text: #000000;
+  --tr-on-side: #000000;
+  color-scheme: dark;
+}
+
+.trade-root .trade-check {
+  accent-color: var(--tr-accent);
+}
+
+/* The black K mark would vanish on black. */
+.trade-root[data-mode="dark"] img[alt="Ketra"] {
+  filter: invert(1);
+}
+
+/* Leverage slider: filled up to the thumb in the theme's accent. */
+.lev-range {
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--tr-accent) var(--fill), color-mix(in srgb, var(--tr-text) 14%, transparent) var(--fill));
+  cursor: pointer;
+  outline: none;
+}
+.lev-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--tr-accent);
+  border: 4px solid var(--tr-raised);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tr-text) 18%, transparent), 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 0.12s ease;
+}
+.lev-range:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+.lev-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--tr-accent);
+  border: 4px solid var(--tr-raised);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* Chart candles: mint and pink, a touch deeper on white. */
+.trade-root {
+  --tr-candle-up: #12b886;
+  --tr-candle-down: #e0356f;
+}
+.trade-root[data-mode="dark"] {
+  --tr-candle-up: #2fe0a5;
+  --tr-candle-down: #f0437d;
+}
+
+/* Chart toolbar: idle options brighten on hover. */
+.chart-seg button[aria-checked="false"]:hover {
+  color: var(--tr-text) !important;
+}

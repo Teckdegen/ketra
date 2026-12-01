@@ -21,8 +21,8 @@ contract KetraAccount {
     /// @dev 0.1% of a send. 0.5% of a swap, a liquidity change, a deposit, or a withdrawal.
     uint256 public constant TRANSFER_FEE_BPS = 10;
     uint256 public constant DEFI_FEE_BPS = 50;
-    /// @dev Robinhood Chain WETH. Wrapping and unwrapping keep the same asset, so they are free; the swap that follows pays.
-    address public constant WETH = 0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73;
+    /// @dev Elysium WHYPE (wrapped HYPE, the native gas token). Wrapping and unwrapping keep the same asset, so they are free; the swap that follows pays.
+    address public constant WETH = 0xbA876237B0F021A6c6D852d6c26E107997cC5E81;
 
     uint8 public constant ACTION_CALL = 1;
     uint8 public constant ACTION_TRANSFER_ETH = 2;

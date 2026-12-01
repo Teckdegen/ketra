@@ -15,8 +15,8 @@ const serif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "Ketra",
-  description: "A smart account wallet. An MLDSA44 signature authorizes every spend.",
+  title: "Ketra · Quantum Perps on Elysium",
+  description: "Quantum perps on Elysium: every order is signed with ML-DSA-44, a post-quantum signature.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -10,11 +10,16 @@ const links = [
 ];
 
 const marks = [
-  { name: "Robinhood", src: "/logos/robinhood.svg" },
+  { name: "Elysium", src: "https://assets.relay.link/icons/99901/light.png" },
+  { name: "HYPE", src: "/logos/hype.svg" },
   { name: "Uniswap", src: "/logos/uniswap.svg" },
-  { name: "Morpho", src: "/logos/morpho.png" },
-  { name: "Steakhouse", src: "/logos/steakhouse.png" },
-  { name: "Lighter", src: "/logos/lighter.png" },
+  { name: "USDC", src: "/logos/usdc.svg" },
+];
+
+/** Daily Hyperliquid perp volume in $B, Oct 29 – Nov 30, 2026: every perp market's 1d candle, volume × typical price. */
+const PERP_VOLUME = [
+  12.7, 9.9, 2.3, 2.3, 5.9, 4.7, 10.8, 9.3, 4.8, 1.6, 4.2, 6.3, 6.8, 5.0, 6.0, 8.8, 11.0, 8.5, 6.8, 6.2, 5.7, 7.0, 10.3, 8.1, 4.9, 8.3,
+  5.4, 7.0, 3.7, 6.1, 2.4, 5.7, 6.7,
 ];
 
 export default function Home() {
@@ -35,7 +40,8 @@ export default function Home() {
       </svg>
       <header className="sticky top-0 z-30 flex justify-center bg-transparent px-4 py-4 sm:py-5">
         <nav className="flex max-w-full items-center gap-1 rounded-full bg-[#ececec] py-1.5 pr-1.5 pl-4 sm:gap-2 sm:pl-5">
-          <a href="#top" className="mr-2 text-[13px] font-bold tracking-[-0.04em] italic sm:mr-4">
+          <a href="#top" className="mr-2 flex items-center gap-1.5 text-[13px] font-bold tracking-[-0.04em] italic sm:mr-4">
+            <img src="/ketra.svg" alt="" className="h-5 w-5" />
             KETRA
           </a>
           <div className="hidden items-center md:flex">
@@ -55,12 +61,12 @@ export default function Home() {
       <main id="top" className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center px-6">
         <div className="flex flex-1 flex-col items-center justify-center pt-24 pb-8 text-center sm:pt-32">
           <h1 className="text-[2.5rem] leading-[0.95] font-medium tracking-[-0.04em] text-black sm:text-[3.45rem]">
-            Quantum Resistant
+            Quantum Perps
             <br />
-            Wallet
+            on Elysium
           </h1>
           <p className="mt-4 max-w-xl text-[15px] leading-6 font-normal text-[#8a8a8a]">
-            Ketra is a smart-account wallet. The account holds the assets. Only an ML-DSA-44 signature can move them.
+            Trade perpetuals with a post-quantum key. Every order, cancel and close is signed with ML-DSA-44 before it goes through.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <a
@@ -104,7 +110,7 @@ export default function Home() {
               The account holds it <span className="text-[#c8c8c8]">›</span>
             </h3>
             <p className="mt-2 max-w-[34ch] text-[13px] leading-[1.45] text-[#8d8d8d]">
-              ETH and tokens sit on the Ketra account. The key that pays gas can submit a transaction. It cannot spend.
+              HYPE and tokens sit on the Ketra account. The key that pays gas can submit a transaction. It cannot spend.
             </p>
             <div className="relative mt-3 h-[300px]">
               <div
@@ -156,7 +162,7 @@ export default function Home() {
               Calls inside the batch <span className="text-[#c8c8c8]">›</span>
             </h3>
             <p className="mt-2 max-w-[38ch] text-[13px] leading-[1.45] text-[#8d8d8d]">
-              A swap, a Morpho supply, a Steakhouse deposit, or Lighter margin. The approval is cleared before the batch ends.
+              A swap or a bridge through Relay. The approval is cleared before the batch ends.
             </p>
             <div className="relative mt-3 h-[300px]">
               <div className="absolute top-1/2 left-1/2 h-[230px] w-[230px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#eee]" />
@@ -227,30 +233,32 @@ export default function Home() {
             className="flex min-h-[520px] flex-col rounded-[28px] bg-white p-6 text-[#111]"
             style={{ backgroundImage: "radial-gradient(rgba(0,0,0,0.08) 1px, transparent 1px)", backgroundSize: "16px 16px" }}
           >
-            <p className="text-[11px] font-medium tracking-[0.14em] uppercase">Robinhood TVL</p>
-            <p className="mt-6 text-[42px] leading-none font-medium tracking-[-0.04em]">$1.048 billion</p>
-            <svg viewBox="0 0 320 168" className="mt-auto h-[168px] w-full" role="img" aria-label="Robinhood Chain TVL from July to October 2026">
+            <p className="text-[11px] font-medium tracking-[0.14em] uppercase">Perp volume · 30 days</p>
+            <p className="mt-6 text-[42px] leading-none font-medium tracking-[-0.04em]">$190 billion</p>
+            <p className="mt-3 max-w-[26ch] text-[13px] leading-snug text-[#7a7a7a]">Traded on Hyperliquid perps, where Ketra orders settle.</p>
+            <svg viewBox="0 0 320 168" className="mt-auto h-[168px] w-full" role="img" aria-label="Daily Hyperliquid perp volume from October 29 to November 30, 2026">
               <line x1="36" y1="24" x2="308" y2="24" stroke="#ececec" />
               <line x1="36" y1="62" x2="308" y2="62" stroke="#ececec" />
               <line x1="36" y1="100" x2="308" y2="100" stroke="#dedede" />
-              <text x="0" y="28" fill="#9a9a9a" fontSize="10">$1.0B</text>
-              <text x="0" y="66" fill="#9a9a9a" fontSize="10">$0.5B</text>
+              <text x="0" y="28" fill="#9a9a9a" fontSize="10">$14B</text>
+              <text x="0" y="66" fill="#9a9a9a" fontSize="10">$7B</text>
               <text x="8" y="104" fill="#9a9a9a" fontSize="10">0</text>
-              <path d="M70 73 L140 46 L210 23 L280 20 L280 100 L70 100 Z" fill="#111" opacity="0.06" />
-              <path d="M70 73 L140 46 L210 23 L280 20" fill="none" stroke="#111" strokeWidth="1.75" />
+              {PERP_VOLUME.map((billions, day) => {
+                const height = (billions / 14) * 76;
+                const last = day === PERP_VOLUME.length - 1;
+                return <rect key={day} x={37 + day * 8.24} y={100 - height} width="5.6" height={height} rx="1.2" fill="#111" opacity={last ? 1 : 0.72} />;
+              })}
               {[
-                [70, 73, "Jul"],
-                [140, 46, "Aug"],
-                [210, 23, "Sep"],
-              ].map(([x, y, name]) => (
-                <g key={name}>
-                  <circle cx={x} cy={y} r="3.2" fill="#fff" stroke="#111" strokeWidth="1.5" />
-                  <text x={x} y="124" textAnchor="middle" fill="#8a8a8a" fontSize="11">{name}</text>
-                </g>
+                [0, "Oct 29"],
+                [7, "Nov 5"],
+                [14, "Nov 12"],
+                [21, "Nov 19"],
+              ].map(([day, name]) => (
+                <text key={name} x={39.8 + Number(day) * 8.24} y="124" textAnchor="middle" fill="#8a8a8a" fontSize="10">{name}</text>
               ))}
-              <circle cx="280" cy="20" r="4.5" fill="#111" />
-              <rect x="262" y="132" width="36" height="18" rx="4" fill="#111" />
-              <text x="280" y="145" textAnchor="middle" fill="#fff" fontSize="11">Oct</text>
+              <rect x="276" y="112" width="44" height="18" rx="4" fill="#111" />
+              <text x="298" y="125" textAnchor="middle" fill="#fff" fontSize="10">Nov 30</text>
+              <text x="308" y="164" textAnchor="end" fill="#b0b0b0" fontSize="9">Source: Hyperliquid, daily perp volume</text>
             </svg>
           </article>
 
@@ -328,7 +336,7 @@ export default function Home() {
             </div>
             <h3 className="mt-4 text-[14px] leading-snug font-semibold tracking-[-0.02em]">One batch, then the allowance is gone</h3>
             <p className="mt-2 text-[13px] leading-5 text-[#8a8a8a]">
-              A swap, a supply, a vault deposit, or margin. The token approval opened for that call is set back to zero before the batch ends.
+              A swap or a bridge out. The token approval opened for that call is set back to zero before the batch ends.
             </p>
             <p className="mt-4 text-[11px] font-medium tracking-[0.14em] text-[#b0b0b0] uppercase">Batch</p>
           </article>
@@ -337,7 +345,10 @@ export default function Home() {
 
       <footer id="contact" className="relative z-10 mx-auto max-w-[1180px] px-5 pt-4 pb-10 sm:px-8">
         <div className="flex items-center justify-between gap-6 rounded-[28px] bg-white px-6 py-6 sm:px-12 sm:py-10">
-          <span className="text-[15px] font-bold tracking-[-0.04em] italic">KETRA</span>
+          <span className="flex items-center gap-2 text-[15px] font-bold tracking-[-0.04em] italic">
+            <img src="/ketra.svg" alt="" className="h-7 w-7" />
+            KETRA
+          </span>
         </div>
       </footer>
     </div>

@@ -1,9 +1,9 @@
-import { rhjAsToken } from "./rhj-assets";
+import { network, RPC } from "./network";
 import { isAddress, tokenByAddress, tokenById, tokens, type Token } from "./tokens";
 
-export const RPC = process.env.KETRA_RPC || "https://rpc.mainnet.chain.robinhood.com";
+export { RPC };
 const DEXSCREENER = "https://api.dexscreener.com";
-const DEX_CHAIN = "robinhood";
+const DEX_CHAIN = network.dexSlug;
 
 type Pair = {
   chainId: string;
@@ -24,21 +24,55 @@ const MARKET_TTL = 60 * 1000;
 /** Name searches hide copycats, which show large fake liquidity but no trading; pasting a contract still finds any token. */
 const MIN_SEARCH_VOLUME = 1000;
 
-export async function ethCall(to: string, data: string) {
+/**
+ * The public Elysium RPC rate-limits bursts (error -32017), and one swap quote fans out into a dozen calls. Calls are
+ * queued a few at a time and retried with backoff when the node says slow down. A keyed RPC (KETRA_RPC) avoids it.
+ */
+const MAX_IN_FLIGHT = Number(process.env.KETRA_RPC_CONCURRENCY || 4);
+let inFlight = 0;
+const waiting: (() => void)[] = [];
+
+async function slot<T>(work: () => Promise<T>): Promise<T> {
+  if (inFlight >= MAX_IN_FLIGHT) await new Promise<void>((resolve) => waiting.push(resolve));
+  inFlight++;
   try {
-    const response = await fetch(RPC, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to, data }, "latest"] }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(10000),
-    });
-    const body = (await response.json()) as { result?: string; error?: unknown };
-    if (!body.result || body.result === "0x" || body.error) return null;
-    return body.result;
-  } catch {
-    return null;
+    return await work();
+  } finally {
+    inFlight--;
+    waiting.shift()?.();
   }
+}
+
+function rateLimited(error: unknown) {
+  const err = error as { code?: number; message?: string } | undefined;
+  return err?.code === -32017 || err?.code === 429 || /rate limit/i.test(String(err?.message ?? ""));
+}
+
+export async function ethCall(to: string, data: string) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      const body = await slot(async () => {
+        const response = await fetch(RPC, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to, data }, "latest"] }),
+          cache: "no-store",
+          signal: AbortSignal.timeout(10000),
+        });
+        if (response.status === 429) return { error: { code: 429 } };
+        return (await response.json()) as { result?: string; error?: unknown };
+      });
+      if (body.error && rateLimited(body.error)) {
+        await new Promise((resolve) => setTimeout(resolve, 150 * 2 ** attempt + Math.random() * 100));
+        continue;
+      }
+      if (!body.result || body.result === "0x" || body.error) return null;
+      return body.result;
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 function decodeString(hex: string | null) {
@@ -131,7 +165,7 @@ export async function markets(addresses: string[]) {
   return result;
 }
 
-/** ERC-20 metadata. Official Robinhood stocks use rhj/assets; Pons logos are onchain; else DexScreener. */
+/** ERC-20 metadata: onchain name, symbol and decimals; logo from DexScreener or the token itself. */
 export async function tokenInfo(address: string): Promise<Token | null> {
   if (!isAddress(address)) return null;
   const key = address.toLowerCase();
@@ -139,12 +173,6 @@ export async function tokenInfo(address: string): Promise<Token | null> {
   if (known) return known;
   const hit = infoCache.get(key);
   if (hit && Date.now() - hit.at < INFO_TTL) return hit.token;
-
-  const stock = await rhjAsToken(key);
-  if (stock) {
-    infoCache.set(key, { at: Date.now(), token: stock });
-    return stock;
-  }
 
   // Pons V1/V2 tokens expose logo() onchain (ipfs://…). DexScreener has a CDN resize when indexed.
   const [name, symbol, decimals, logo, market] = await Promise.all([
@@ -179,10 +207,10 @@ function geckoAddress(id: string | undefined) {
   return isAddress(address) && !/^0x0{40}$/i.test(address) ? address.toLowerCase() : null;
 }
 
-/** Trending base tokens on Robinhood from GeckoTerminal. */
+/** Trending base tokens on Elysium from GeckoTerminal. */
 async function geckoTrending(): Promise<string[]> {
   try {
-    const response = await fetch(`${GECKO}/networks/robinhood/trending_pools?page=1`, {
+    const response = await fetch(`${GECKO}/networks/${network.dexSlug}/trending_pools?page=1`, {
       cache: "no-store",
       signal: AbortSignal.timeout(10000),
     });
@@ -202,11 +230,11 @@ async function geckoTrending(): Promise<string[]> {
   }
 }
 
-/** Name search on GeckoTerminal pools for Robinhood. */
+/** Name search on GeckoTerminal pools for Elysium. */
 async function geckoSearch(query: string): Promise<Map<string, number>> {
   const ranked = new Map<string, number>();
   try {
-    const response = await fetch(`${GECKO}/search/pools?query=${encodeURIComponent(query)}&network=robinhood`, {
+    const response = await fetch(`${GECKO}/search/pools?query=${encodeURIComponent(query)}&network=${network.dexSlug}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(10000),
     });

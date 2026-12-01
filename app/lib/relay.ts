@@ -9,7 +9,7 @@ export async function runScript<T>(name: string, input: unknown, timeout = 18000
     let stderr = "";
     const timer = setTimeout(() => {
       child.kill();
-      reject(new Error("Robinhood Chain did not answer in time."));
+      reject(new Error("Elysium did not answer in time."));
     }, timeout);
     child.stdout.on("data", (chunk) => (stdout += chunk));
     child.stderr.on("data", (chunk) => (stderr += chunk));

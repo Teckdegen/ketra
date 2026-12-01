@@ -6,19 +6,19 @@ const tabs = [
   {
     id: "authorization",
     title: "Account",
-    body: "ETH and tokens sit on the Ketra account. The key that pays gas can submit a transaction. It cannot spend.",
+    body: "HYPE and tokens sit on the Ketra account. The key that pays gas can submit a transaction. It cannot spend.",
     link: "Ketra account",
   },
   {
     id: "developers",
     title: "Calls",
-    body: "One signature covers the swap, the Morpho supply, the Steakhouse deposit, or the Lighter margin. The approval is cleared in that same batch.",
+    body: "One signature covers a swap or a bridge through Relay. The approval is cleared in that same batch.",
     link: "Signed batch",
   },
   {
     id: "chains",
     title: "Chains",
-    body: "The account runs on Robinhood Chain and on Flare Coston2. The chain id is part of every signature.",
+    body: "The account runs on Elysium mainnet, chain id 99901. The chain id is part of every signature.",
     link: "Where it runs",
   },
 ] as const;

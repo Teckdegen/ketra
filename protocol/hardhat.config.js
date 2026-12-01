@@ -20,9 +20,16 @@ module.exports = {
     artifacts: "./artifacts",
   },
   networks: {
-    hardhat: {
-      blockGasLimit: 80_000_000,
-    },
+    hardhat: process.env.FORK_ELYSIUM
+      ? {
+          // Local copy of Elysium mainnet for the Relay route test (test/elysium-relay.fork.js). Sends nothing.
+          chainId: 99901,
+          forking: { url: process.env.ELYSIUM_RPC || "https://rpc.elysium.kinetiq.xyz" },
+          blockGasLimit: 80_000_000,
+        }
+      : {
+          blockGasLimit: 80_000_000,
+        },
     coston2: {
       url: process.env.COSTON2_RPC || "https://coston2-api.flare.network/ext/C/rpc",
       chainId: 114,
@@ -32,6 +39,12 @@ module.exports = {
     robinhood: {
       url: "https://rpc.mainnet.chain.robinhood.com",
       chainId: 4663,
+      accounts: privateKey ? [privateKey] : [],
+      timeout: 180000,
+    },
+    elysium: {
+      url: process.env.ELYSIUM_RPC || "https://rpc.elysium.kinetiq.xyz",
+      chainId: 99901,
       accounts: privateKey ? [privateKey] : [],
       timeout: 180000,
     },

@@ -64,6 +64,8 @@ function qs(params: Record<string, string | undefined>) {
 }
 
 async function blockscoutGet<T>(pathname: string, params: Record<string, string | undefined> = {}): Promise<T | null> {
+  // Blockscout PRO indexes Robinhood Chain (4663) but not Elysium; the wallet then reads balances and logs from the RPC.
+  if (CHAIN_ID !== 4663) return null;
   const key = blockscoutApiKey();
   if (!key) return null;
   try {

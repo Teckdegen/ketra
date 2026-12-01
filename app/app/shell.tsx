@@ -3,16 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BrandMark, IconPortfolio, IconSend, IconSettings, IconSupply, IconSwap } from "./icons";
+import { BrandMark, IconSwap } from "./icons";
 import { LockScreen } from "./lock-screen";
 import { clearOrphanLock, hasDeviceWallet, readWallets, sessionLocked } from "@/lib/wallets";
 
 const items = [
-  { href: "/", label: "Portfolio", Icon: IconPortfolio },
-  { href: "/send", label: "Send", Icon: IconSend },
-  { href: "/swap", label: "Swap", Icon: IconSwap },
-  { href: "/supply", label: "Supply", Icon: IconSupply },
-  { href: "/settings", label: "Settings", Icon: IconSettings },
+  { href: "/", label: "Trade", Icon: IconSwap },
 ] as const;
 
 function activePath(path: string, href: string) {
@@ -48,7 +44,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
     };
   }, [path, router]);
 
-  const welcome = path === "/start" || path === "/create";
+  const welcome = path === "/start" || path === "/create" || path === "/add";
+  // The trade screen and the connect screens draw their own full-page layout.
+  const trading = path === "/" || welcome;
   const hold = !welcome && entered === false;
   const hide = hold || gate !== "open";
 
@@ -60,6 +58,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen text-[#111]">
       {gate === "lock" ? <LockScreen onUnlock={() => setGate("open")} /> : null}
+      {trading ? (
+        <div className={hide ? "invisible" : ""}>{children}</div>
+      ) : (
       <div className={hide ? "invisible" : ""}>
         <aside className={`shell-aside glass fixed top-3 bottom-3 left-3 z-30 w-[248px] flex-col rounded-[28px] px-3 py-5 ${welcome || !open ? "hidden" : "hidden md:flex"}`}>
           <div className="flex items-center justify-between px-3">
@@ -118,7 +119,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <nav className={`shell-tabbar glass fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 rounded-[26px] px-1 pt-1 pb-[max(6px,env(safe-area-inset-bottom))] md:hidden ${welcome ? "!hidden" : ""}`}>
+        <nav className={`shell-tabbar glass fixed inset-x-3 bottom-3 z-30 grid grid-cols-1 rounded-[26px] px-1 pt-1 pb-[max(6px,env(safe-area-inset-bottom))] md:hidden ${welcome ? "!hidden" : ""}`}>
           {items.map((item) => {
             const active = activePath(path, item.href);
             const Icon = item.Icon;
@@ -135,6 +136,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
       </div>
+      )}
     </div>
   );
 }

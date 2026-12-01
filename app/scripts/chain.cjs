@@ -16,12 +16,11 @@ function loadEthers() {
 
 const ethers = loadEthers();
 
-const RPC = process.env.KETRA_RPC || "https://rpc.mainnet.chain.robinhood.com";
-const CHAIN_ID = Number(process.env.KETRA_CHAIN_ID || 4663);
-const LEGACY_FACTORY = "0x72FEE9b929eCdCd7517888ce3305614B4722808c";
+const RPC = process.env.KETRA_RPC || "https://rpc.elysium.kinetiq.xyz";
+const CHAIN_ID = Number(process.env.KETRA_CHAIN_ID || 99901);
 
 function deployment() {
-  const file = path.join(PROTOCOL, "deployments", "robinhood.json");
+  const file = path.join(PROTOCOL, "deployments", "elysium.json");
   if (!fs.existsSync(file)) return null;
   const deployed = JSON.parse(fs.readFileSync(file, "utf8"));
   return deployed.chainId === CHAIN_ID && deployed.factory ? deployed : null;
@@ -30,7 +29,8 @@ function deployment() {
 function factoryAddress() {
   if (process.env.KETRA_FACTORY) return ethers.getAddress(process.env.KETRA_FACTORY);
   const deployed = deployment();
-  return deployed ? ethers.getAddress(deployed.factory) : LEGACY_FACTORY;
+  if (!deployed) throw new Error("Ketra is not deployed on Elysium yet.");
+  return ethers.getAddress(deployed.factory);
 }
 
 function factoryBlock() {

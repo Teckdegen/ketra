@@ -59,6 +59,16 @@ export function IconSupply({ className = "h-6 w-6" }: Props) {
   );
 }
 
+export function IconBridge({ className = "h-6 w-6" }: Props) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M3 16.5h18" />
+      <path d="M3 16.5c3-6 15-6 18 0" />
+      <path d="M7.5 12.2v4.3M12 10.8v5.7M16.5 12.2v4.3" />
+    </svg>
+  );
+}
+
 export function IconPortfolio({ className = "h-6 w-6" }: Props) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
@@ -81,9 +91,16 @@ export function IconSettings({ className = "h-6 w-6" }: Props) {
   );
 }
 
+/**
+ * Ketra's mark: |●⟩, a qubit in Dirac's ket notation. No background: it is drawn in the text color, so it is
+ * black in light mode and white in dark mode.
+ */
 export function BrandMark({ className = "h-14 w-14" }: Props) {
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src="/ketra.png" alt="Ketra" className={`rounded-[18px] object-cover ${className}`} />
+    <svg viewBox="122 106 302 300" role="img" aria-label="Ketra" className={className} fill="currentColor">
+      <rect x="132" y="116" width="40" height="280" rx="4" />
+      <circle cx="246" cy="256" r="38" />
+      <path d="M300 116 H344 L414 256 L344 396 H300 L370 256 Z" />
+    </svg>
   );
 }

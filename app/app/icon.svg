@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="122 106 302 300">
+  <!-- Favicon: the |●⟩ mark with no background, black on light browser chrome and white on dark. -->
+  <style>
+    g { fill: #111; }
+    @media (prefers-color-scheme: dark) { g { fill: #fff; } }
+  </style>
+  <g>
+    <rect x="132" y="116" width="40" height="280" rx="4"/>
+    <circle cx="246" cy="256" r="38"/>
+    <path d="M300 116 H344 L414 256 L344 396 H300 L370 256 Z"/>
+  </g>
+</svg>

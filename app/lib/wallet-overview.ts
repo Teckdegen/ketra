@@ -10,9 +10,8 @@ import {
   type TransactionReceipt,
 } from "ethers";
 import { blockscoutTokenBalances, blockscoutTokenTransfers } from "@/lib/blockscout";
-import { rhjStockAddresses } from "@/lib/rhj-assets";
 import { factoryAddress, factoryBlock, provider as connect } from "@/lib/server-chain";
-import { robinhood } from "@/lib/robinhood";
+import { network } from "@/lib/network";
 import type { ActivityKind } from "@/lib/wallet-types";
 
 const coder = AbiCoder.defaultAbiCoder();
@@ -21,10 +20,10 @@ const CHUNK = 9_000_000;
 const DISCOVER_CHUNK = 200_000;
 const MAX_ITEMS = 40;
 const MAX_TOKENS = 250;
-const WETH = robinhood.weth;
-const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11";
-/** Core rails always checked; official RH stocks come from api.robinhood.com/rhj/assets. */
-const DEFAULT_TOKENS = [WETH, robinhood.usdg, robinhood.steakUsdg];
+const WETH = network.wrapped;
+const MULTICALL3 = network.multicall3;
+/** Core rails always checked. */
+const DEFAULT_TOKENS = [WETH, network.usdc];
 const BALANCE_OF = new Interface(["function balanceOf(address) view returns (uint256)"]);
 const MULTICALL_ABI = [
   "function aggregate3((address target, bool allowFailure, bytes callData)[] calls) payable returns ((bool success, bytes returnData)[] returnData)",
@@ -222,7 +221,7 @@ export async function walletOverview(input: {
 
   // Stocks: official RHJ registry + Multicall (Blockscout multipliers/junk holdings broke stock display).
   // Blockscout: token-transfers for activity + non-stock ERC-20 holdings only.
-  const stockAddresses = await rhjStockAddresses();
+  const stockAddresses: string[] = [];
   const stockSet = new Set(stockAddresses.map((token) => token.toLowerCase()));
 
   const [scoutBalances, scoutTransfers, eth] = await Promise.all([

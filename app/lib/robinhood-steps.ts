@@ -1,4 +1,5 @@
 import { AbiCoder, getAddress } from "ethers";
+import { network } from "./network";
 
 export type Step = [number, string];
 
@@ -22,13 +23,14 @@ const ACTION_SWAP_V3 = 6;
 const ACTION_SET_ALLOWED = 9;
 
 export const mainnet = {
-  chainId: 4663,
-  swapRouter02: getAddress("0xCaf681a66D020601342297493863E78C959E5cb2"),
-  v3Factory: getAddress("0x1f7d7550B1b028f7571E69A784071F0205FD2EfA"),
-  universalRouter: getAddress("0x8876789976dEcBfCbBbe364623C63652db8C0904"),
-  permit2: getAddress("0x000000000022D473030F116dDEE9F6B43aC78BA3"),
-  v4PoolManager: getAddress("0x8366a39CC670B4001A1121B8F6A443A643e40951"),
-  weth: getAddress("0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73"),
+  // Swap rails follow the active network (Elysium). The Robinhood-only addresses below stay for reference.
+  chainId: network.chainId,
+  swapRouter02: network.uniswap.swapRouter02,
+  v3Factory: network.uniswap.v3Factory,
+  universalRouter: network.uniswap.universalRouter,
+  permit2: network.uniswap.permit2,
+  v4PoolManager: network.uniswap.v4PoolManager,
+  weth: network.wrapped,
   usdg: getAddress("0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"),
   morpho: getAddress("0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010"),
   steakUsdg: getAddress("0xBeEff033F34C046626B8D0A041844C5d1A5409dd"),

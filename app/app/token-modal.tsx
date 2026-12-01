@@ -149,7 +149,7 @@ export function TokenPicker({
           <span className="block text-[18px] font-medium">{token.symbol}</span>
           <span className="block truncate text-[14px] text-[#8a8a8a]">
             {token.name}
-            {token.address && !["WETH", "USDG"].includes(token.id) ? ` · ${token.address.slice(0, 6)}…${token.address.slice(-4)}` : ""}
+            {token.address && !["WETH", "USDC"].includes(token.id) ? ` · ${token.address.slice(0, 6)}…${token.address.slice(-4)}` : ""}
           </span>
         </span>
         {balance ? (
@@ -201,7 +201,7 @@ export function TokenPicker({
             {heldOnly
               ? "No tokens in this wallet yet."
               : isAddress(needle)
-                ? "That contract is not a token on Robinhood Chain."
+                ? "That contract is not a token on Elysium."
                 : "No token matches."}
           </p>
         ) : null}
@@ -216,7 +216,7 @@ export function TokenPicker({
         {groups.rest.length ? (
           <div className={groups.held.length ? "mt-3" : ""}>
             <p className="px-3 pb-1 text-[12px] font-medium tracking-wide text-[#8a8a8a] uppercase">
-              {needle ? "Results" : "On Robinhood"}
+              {needle ? "Results" : "On Elysium"}
             </p>
             {groups.rest.map((token) => (
               <Row key={token.id} token={token} />

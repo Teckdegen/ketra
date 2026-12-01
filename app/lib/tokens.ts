@@ -1,5 +1,10 @@
+import { network } from "./network";
+
 export type Token = {
-  /** "ETH", "WETH", "USDG", or a lowercase contract address for any other token. */
+  /**
+   * "ETH" is the chain's native gas token and "WETH" its wrapped form (HYPE and WHYPE on Elysium); the ids are kept
+   * so signed plans and saved settings stay stable. "USDC", or a lowercase contract address for any other token.
+   */
   id: string;
   symbol: string;
   name: string;
@@ -8,33 +13,33 @@ export type Token = {
   address: string | null;
 };
 
-export const WETH_ADDRESS = "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73";
-export const USDG_ADDRESS = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
+export const WETH_ADDRESS: string = network.wrapped;
+export const USDC_ADDRESS: string = network.usdc;
 
 export const tokens: Token[] = [
   {
     id: "ETH",
-    symbol: "ETH",
-    name: "Ether",
-    decimals: 18,
-    logo: "https://assets.coingecko.com/coins/images/279/small/ethereum.png",
+    symbol: network.native.symbol,
+    name: network.native.name,
+    decimals: network.native.decimals,
+    logo: network.native.logo,
     address: null,
   },
   {
     id: "WETH",
-    symbol: "WETH",
-    name: "Wrapped Ether",
+    symbol: "WHYPE",
+    name: "Wrapped HYPE",
     decimals: 18,
-    logo: "https://cdn.morpho.org/assets/logos/weth.svg",
+    logo: network.native.logo,
     address: WETH_ADDRESS,
   },
   {
-    id: "USDG",
-    symbol: "USDG",
-    name: "Global Dollar",
+    id: "USDC",
+    symbol: "USDC",
+    name: "USD Coin",
     decimals: 6,
-    logo: "https://cdn.morpho.org/assets/logos/usdg.svg",
-    address: USDG_ADDRESS,
+    logo: "https://assets.coingecko.com/coins/images/6319/small/usdc.png",
+    address: USDC_ADDRESS,
   },
 ];
 

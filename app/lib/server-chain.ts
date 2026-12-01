@@ -1,11 +1,9 @@
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { Contract, JsonRpcProvider, Wallet, getAddress } from "ethers";
-import deploymentFallback from "@/vendor/protocol/deployments/robinhood.json";
+import { CHAIN_ID, RPC, network } from "@/lib/network";
 
-export const RPC = process.env.KETRA_RPC || "https://rpc.mainnet.chain.robinhood.com";
-export const CHAIN_ID = Number(process.env.KETRA_CHAIN_ID || 4663);
-const LEGACY_FACTORY = "0x72FEE9b929eCdCd7517888ce3305614B4722808c";
+export { CHAIN_ID, RPC };
 
 type Deployment = {
   chainId?: number;
@@ -14,17 +12,17 @@ type Deployment = {
 };
 
 function deployment(): Deployment | null {
-  const file = path.join(process.cwd(), "vendor", "protocol", "deployments", "robinhood.json");
-  const raw = existsSync(file)
-    ? (JSON.parse(readFileSync(file, "utf8")) as Deployment)
-    : (deploymentFallback as Deployment);
+  const file = path.join(process.cwd(), "vendor", "protocol", "deployments", "elysium.json");
+  if (!existsSync(file)) return null;
+  const raw = JSON.parse(readFileSync(file, "utf8")) as Deployment;
   return raw.chainId === CHAIN_ID && raw.factory ? raw : null;
 }
 
 export function factoryAddress() {
   if (process.env.KETRA_FACTORY) return getAddress(process.env.KETRA_FACTORY);
   const deployed = deployment();
-  return deployed?.factory ? getAddress(deployed.factory) : LEGACY_FACTORY;
+  if (!deployed?.factory) throw new Error(`Ketra is not deployed on ${network.name} yet.`);
+  return getAddress(deployed.factory);
 }
 
 export function factoryBlock() {
@@ -78,12 +76,13 @@ export function safeError(error: unknown, fallback: string) {
   const err = error as { shortMessage?: string; reason?: string; message?: string };
   const text = String(err?.shortMessage || err?.reason || err?.message || fallback);
   if (/gas payer is not configured|PRIVATE_KEY/i.test(text)) return "The gas payer is not configured on the server.";
-  if (/insufficient funds|needs more ETH/i.test(text)) return text.slice(0, 180);
+  if (/not deployed on/i.test(text)) return text.slice(0, 180);
+  if (/insufficient funds|needs more (ETH|HYPE)/i.test(text)) return text.slice(0, 180);
   if (/Cannot find module|MODULE_NOT_FOUND|internal\/modules\/cjs\/loader/i.test(text)) {
     return "The wallet server is missing a dependency. Redeploy the app.";
   }
   if (/string did not match the expected pattern/i.test(text)) {
-    return "The wallet server could not talk to Robinhood Chain. Check the RPC and try again.";
+    return `The wallet server could not talk to ${network.name}. Check the RPC and try again.`;
   }
   return text.replace(/0x[0-9a-fA-F]{64}/g, "0x").slice(0, 180);
 }

@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 
+/** Morpho is only wired on Robinhood Chain; its screens are hidden on Elysium. */
 export const CHAIN_ID = 4663;
 export const STEAKHOUSE_USDG = "0xBeEff033F34C046626B8D0A041844C5d1A5409dd";
 export const BSPY_MARKET_ID = "0xb1453a889f92101054ab8095e0cc5e303f8c797f6ece3f688c7a1e1780a134a6";

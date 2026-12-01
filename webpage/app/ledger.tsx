@@ -6,7 +6,7 @@ const tabs = [
   {
     id: "spend",
     title: "Spend",
-    body: "The account holds the ETH and the tokens. An ML-DSA-44 signature is the only thing that moves them.",
+    body: "The account holds the HYPE and the tokens. An ML-DSA-44 signature is the only thing that moves them.",
     link: "Ketra spend",
   },
   {
@@ -18,8 +18,8 @@ const tabs = [
   {
     id: "chains",
     title: "Chains",
-    body: "The account spends ETH on Robinhood Chain. That is the only chain.",
-    link: "Robinhood ETH",
+    body: "The account lives on Elysium and pays gas in HYPE. Relay bridges funds in and out.",
+    link: "Elysium HYPE",
   },
 ] as const;
 
@@ -141,7 +141,7 @@ export function Ledger() {
           ) : null}
 
           {tab === "chains" ? (
-            <img src="/logos/robinhood.svg" alt="Robinhood" className="h-20 w-auto brightness-0" />
+            <img src="https://assets.relay.link/icons/99901/light.png" alt="Elysium" className="h-20 w-auto rounded-2xl" />
           ) : null}
         </div>
       </div>

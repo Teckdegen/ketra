@@ -20,7 +20,7 @@ export async function createAccount(publicKey: string): Promise<CreatedAccount> 
     return { address: account, created: false, payer: signer.address };
   }
 
-  const funds = () => new Error(`The gas payer ${signer.address} needs more ETH on Robinhood Chain.`);
+  const funds = () => new Error(`The gas payer ${signer.address} needs more HYPE on Elysium.`);
   const afford = async (estimate: () => Promise<bigint>) => {
     let gas: bigint;
     try {

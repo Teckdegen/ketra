@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Privacy · Ketra",
-  description: "How Ketra handles data in the website, wallet, and Chrome extension.",
+  description: "How Ketra handles data in the website and web wallet.",
 };
 
 export default function PrivacyPage() {
@@ -26,8 +26,8 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-[1.15rem] font-semibold tracking-[-0.02em] text-black">Who we are</h2>
             <p className="mt-2">
-              Ketra is a quantum-resistant smart-account wallet for Robinhood Chain. This policy covers the marketing site
-              (ketra.network), the web wallet (wallet.ketra.network), the desktop apps, and the Ketra Chrome extension.
+              Ketra is a quantum-resistant smart-account wallet for Elysium. This policy covers the marketing site
+              (ketra.network) and the web wallet (wallet.ketra.network).
             </p>
           </section>
 
@@ -43,13 +43,8 @@ export default function PrivacyPage() {
                 receive, store, or recover your seed or ML-DSA-44 owner key.
               </li>
               <li>
-                <span className="font-medium text-black">On-chain activity</span> is public on Robinhood Chain. Anyone can
+                <span className="font-medium text-black">On-chain activity</span> is public on Elysium. Anyone can
                 read balances and transactions from the chain or a public explorer. That is not private data we host.
-              </li>
-              <li>
-                <span className="font-medium text-black">Chrome extension</span> stores only local window size and
-                position in Chrome&apos;s storage so your wallet window opens where you left it. That data never leaves
-                your browser.
               </li>
               <li>
                 <span className="font-medium text-black">Hosting and basic logs</span> for the website and wallet may
@@ -57,23 +52,6 @@ export default function PrivacyPage() {
                 service up and secure. We do not use those logs to build advertising profiles.
               </li>
             </ul>
-          </section>
-
-          <section>
-            <h2 className="text-[1.15rem] font-semibold tracking-[-0.02em] text-black">Chrome extension</h2>
-            <p className="mt-2">
-              The extension&apos;s single purpose is to open the Ketra wallet. It requests only the{" "}
-              <code className="rounded bg-[#ececec] px-1.5 py-0.5 text-[13px]">storage</code> permission. It does not
-              read your browsing history, does not inject scripts into other sites, and does not collect passwords,
-              payment details, or personal messages.
-            </p>
-            <p className="mt-2">
-              Clicking the extension icon opens{" "}
-              <a className="font-medium text-black underline decoration-[#ccc] underline-offset-4 hover:decoration-black" href="https://wallet.ketra.network">
-                wallet.ketra.network
-              </a>{" "}
-              in a dedicated window. Wallet signing and balances run in that page on your device and on Robinhood Chain.
-            </p>
           </section>
 
           <section>
@@ -88,7 +66,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-[1.15rem] font-semibold tracking-[-0.02em] text-black">Third parties</h2>
             <p className="mt-2">
-              The wallet talks to public Robinhood Chain infrastructure (RPC, explorers, and DeFi contracts you choose to
+              The wallet talks to public Elysium infrastructure and Relay (RPC, explorers, and DeFi contracts you choose to
               use). Those networks are independent of Ketra. When you leave Ketra for another site, that site&apos;s
               privacy policy applies.
             </p>

@@ -1,16 +1,13 @@
 import { formatAmount, parseAmount } from "./amount";
 import { ethCall as call, resolveToken } from "./chain";
+import { network } from "./network";
 import { isWrapPair, poolAddress, tokenByAddress, tokenById, WETH_ADDRESS, type Token } from "./tokens";
 
-const V4_QUOTER = "0x8dc178efb8111bb0973dd9d722ebeff267c98f94";
-const V3_QUOTER = "0x33e885ed0ec9bf04ecfb19341582aadcb4c8a9e7";
-const V2_ROUTER = "0x89e5db8b5aa49aa85ac63f691524311aeb649eba";
-/** Pons factories (current launches, docs active, legacy). */
-const PONS_FACTORIES = [
-  "0x7eD598BcEf8bd9Edd8C97A195C6d13f40801EC7e",
-  "0xA5aAb3F0c6EeadF30Ef1D3Eb997108E976351feB",
-  "0x0c37a24F5D23A486FA692d1500881d698B1F77a4",
-];
+const V4_QUOTER = network.uniswap.v4Quoter;
+const V3_QUOTER = network.uniswap.v3Quoter;
+const V2_ROUTER = network.uniswap.v2Router;
+/** Pons launches exist only on Robinhood Chain, so there are no factories to check on Elysium. */
+const PONS_FACTORIES: string[] = [];
 const PONS_HOOK = "0xE5e702641Ea86F4ae6cC3cDaeD2B886f976Be044";
 export const NATIVE = "0x0000000000000000000000000000000000000000";
 
@@ -219,6 +216,16 @@ async function findDirectRoute(
   const pools = V4_POOLS.map((pool) => v4Pool(tokenIn, tokenOut, pool.fee, pool.tick, NATIVE));
   if (nativeIn !== tokenIn || nativeOut !== tokenOut) {
     pools.push(...V4_POOLS.map((pool) => v4Pool(nativeIn, nativeOut, pool.fee, pool.tick, NATIVE)));
+  }
+  for (const known of network.uniswap.v4Pools) {
+    for (const [a, b] of [
+      [tokenIn, tokenOut],
+      [nativeIn, nativeOut],
+    ]) {
+      if ((same(known.currency0, a) && same(known.currency1, b)) || (same(known.currency0, b) && same(known.currency1, a))) {
+        pools.push(v4Pool(a, b, known.fee, known.tick, known.hooks));
+      }
+    }
   }
 
   const [sold, bought] = await Promise.all([ponsLaunch(pay), ponsLaunch(receive)]);

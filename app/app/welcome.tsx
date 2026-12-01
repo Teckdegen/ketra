@@ -1,9 +1,9 @@
 "use client";
 
-import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { bytesToHex, hexToBytes, newSeedPhrase, seedFromPhrase } from "@/lib/seed";
+import { registerSeed } from "@/lib/perps/client";
+import { newSeedPhrase, seedFromPhrase } from "@/lib/seed";
 import {
   addWallet,
   clearOrphanLock,
@@ -16,22 +16,9 @@ import {
 import { BrandMark } from "./icons";
 import { SeedPhraseEntry, SeedPhraseView } from "./seed-phrase";
 
+/** Register the seed's ML-DSA-44 key with the perps testnet engine; the trader id is stored as the wallet address. */
 async function addressFor(seedHex: string) {
-  const keys = ml_dsa44.keygen(hexToBytes(seedHex));
-  const response = await fetch("/api/account", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ publicKey: bytesToHex(keys.publicKey) }),
-  });
-  const text = await response.text();
-  let body: { address?: string | null; error?: string } = {};
-  try {
-    body = text ? (JSON.parse(text) as typeof body) : {};
-  } catch {
-    throw new Error("The account server returned an unreadable answer. Try again after redeploy.");
-  }
-  if (!body.address) throw new Error(body.error || "The account was not created.");
-  return body.address;
+  return registerSeed(seedHex);
 }
 
 export default function Welcome() {

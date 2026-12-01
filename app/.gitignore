@@ -28,3 +28,6 @@ yarn-error.log*
 
 *.tsbuildinfo
 next-env.d.ts
+
+# Ketra perps testnet engine state
+/.data/

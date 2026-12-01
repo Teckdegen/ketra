@@ -3,7 +3,7 @@ import { GetStarted } from "./start";
 
 export const metadata: Metadata = {
   title: "Get started · Ketra",
-  description: "Open the Ketra web wallet, or download Windows, Linux, and the Android APK.",
+  description: "Open the Ketra web wallet.",
 };
 
 export default function GetStartedPage() {

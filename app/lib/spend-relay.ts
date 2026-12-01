@@ -1,4 +1,6 @@
 import { AbiCoder, Contract, MaxUint256, Wallet, ZeroAddress, getAddress } from "ethers";
+import { network } from "@/lib/network";
+import { decodeApprove } from "@/lib/relay-link";
 import { deployed, gasKey, provider as connect, safeError } from "@/lib/server-chain";
 import {
   allow,
@@ -16,8 +18,8 @@ import {
 } from "@/lib/robinhood-steps";
 
 const coder = AbiCoder.defaultAbiCoder();
-const V2_ROUTER = getAddress("0x89e5db8b5aa49aa85ac63f691524311aeb649eba");
-const WETH = mainnet.weth;
+const V2_ROUTER = network.uniswap.v2Router;
+const WETH = network.wrapped;
 
 const ACCOUNT_ABI = [
   "function nonce() view returns (uint256)",
@@ -56,7 +58,35 @@ function call(target: string, value: bigint, data: string): Step {
   return [1, coder.encode(["address", "uint256", "bytes"], [getAddress(target), value, data])];
 }
 
+function approveStep(token: string, spender: string, amount: bigint): Step {
+  return [4, coder.encode(["address", "address", "uint256"], [getAddress(token), getAddress(spender), amount])];
+}
+
+/** Relay swap or bridge: its calls run in order, each target allowlisted first; approvals are cleared at the end. */
+function relaySteps(calls: { to: string; value: string; data: string }[]): Step[] {
+  const steps: Step[] = [];
+  const opened: [string, string][] = [];
+  for (const entry of calls) {
+    const approval = decodeApprove(entry.data);
+    if (approval) {
+      steps.push(allow(approval.spender));
+      steps.push(approveStep(entry.to, approval.spender, approval.amount));
+      opened.push([entry.to, approval.spender]);
+      continue;
+    }
+    steps.push(allow(entry.to));
+    steps.push(call(entry.to, BigInt(entry.value), entry.data));
+  }
+  for (const [token, spender] of opened) steps.push(approveStep(token, spender, 0n));
+  return steps;
+}
+
 function build(plan: Plan, account: string): Step[] {
+  if (plan.kind === "relay") {
+    const calls = Array.isArray(plan.calls) ? (plan.calls as { to: string; value: string; data: string }[]) : [];
+    if (!calls.length) throw new Error("Relay returned nothing to send.");
+    return relaySteps(calls);
+  }
   if (plan.kind === "send") {
     const to = getAddress(String(plan.to));
     const amount = BigInt(String(plan.amount));
@@ -252,7 +282,7 @@ export async function submitSpend(input: {
   const fee = await provider.getFeeData();
   const price = fee.maxFeePerGas ?? fee.gasPrice ?? 0n;
   if ((await provider.getBalance(signer.address)) < limit * price) {
-    throw new Error(`The gas payer ${signer.address} needs more ETH on Robinhood Chain.`);
+    throw new Error(`The gas payer ${signer.address} needs more ${network.native.symbol} on ${network.name}.`);
   }
   const tx = await contract.execute(...args, { gasLimit: limit });
   const receipt = await tx.wait();
