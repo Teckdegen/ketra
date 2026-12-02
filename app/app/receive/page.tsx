@@ -6,7 +6,7 @@ import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
 import { bytesToHex, hexToBytes } from "@/lib/seed";
 import { tokenById, tokens, type Token } from "@/lib/tokens";
 import { useWallet } from "@/lib/use-wallet";
-import { hydrateSeeds, rememberAddress, type SavedWallet } from "@/lib/wallets";
+import { readWallets, rememberAddress, type SavedWallet } from "@/lib/wallets";
 import { IconShare } from "../icons";
 import { TokenLogo } from "../token-modal";
 
@@ -55,7 +55,7 @@ export default function Receive() {
     (async () => {
       setBusy(true);
       setError("");
-      const state = await hydrateSeeds();
+      const state = readWallets();
       let active = state.wallets.find((item) => item.id === state.activeId) ?? null;
       if (active && !active.address && /^[0-9a-f]{64}$/.test(active.seed)) {
         const address = await recoverAddress(active.seed);

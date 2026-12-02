@@ -22,7 +22,7 @@ function keysFor(seedHex: string) {
   return keys;
 }
 
-/** The active wallet's ML-DSA-44 keys, or null while the wallet is locked. */
+/** The active wallet's ML-DSA-44 keys, or null when this device has none. */
 export function activeKeys() {
   const store = readWallets();
   const wallet = store.wallets.find((item) => item.id === store.activeId);
@@ -69,7 +69,7 @@ export type Signed<T> = T & { signatureBytes: number; signMs: number };
 /** Sign an action with the active wallet's ML-DSA-44 key and send it. Registers the key first if needed. */
 export async function signAndSend<T = Record<string, unknown>>(action: Action): Promise<Signed<T>> {
   const keys = activeKeys();
-  if (!keys) throw new Error("Unlock the wallet to sign.");
+  if (!keys) throw new Error("No key on this device. Connect your wallet again.");
   const started = performance.now();
   const envelope = envelopeFor(keys.trader, action);
   const signature = sign(envelope, keys.secretKey);

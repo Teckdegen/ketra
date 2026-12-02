@@ -4,8 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandMark, IconSwap } from "./icons";
-import { LockScreen } from "./lock-screen";
-import { clearOrphanLock, hasDeviceWallet, readWallets, sessionLocked } from "@/lib/wallets";
+import { WALLETS_CHANGED, hasDeviceWallet, readWallets } from "@/lib/wallets";
 
 const items = [
   { href: "/", label: "Trade", Icon: IconSwap },
@@ -20,27 +19,24 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState(true);
   const [entered, setEntered] = useState<boolean | null>(null);
-  const [gate, setGate] = useState<"lock" | "open">("open");
   const [accountLabel, setAccountLabel] = useState("No account yet");
 
   useEffect(() => {
     function sync() {
       if (localStorage.getItem("ketra-rail") === "closed") setOpen(false);
-      clearOrphanLock();
       const state = readWallets();
       const hasWallet = hasDeviceWallet();
       const active = state.wallets.find((wallet) => wallet.id === state.activeId);
       setEntered(hasWallet);
       if (!hasWallet && path !== "/start" && path !== "/create") router.replace("/create");
-      setGate(sessionLocked() && hasWallet ? "lock" : "open");
       setAccountLabel(active?.address ? `${active.address.slice(0, 6)}…${active.address.slice(-4)}` : "No account yet");
     }
     sync();
     window.addEventListener("pageshow", sync);
-    window.addEventListener("ketra-lock", sync);
+    window.addEventListener(WALLETS_CHANGED, sync);
     return () => {
       window.removeEventListener("pageshow", sync);
-      window.removeEventListener("ketra-lock", sync);
+      window.removeEventListener(WALLETS_CHANGED, sync);
     };
   }, [path, router]);
 
@@ -48,7 +44,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   // The trade screen and the connect screens draw their own full-page layout.
   const trading = path === "/" || welcome;
   const hold = !welcome && entered === false;
-  const hide = hold || gate !== "open";
+  const hide = hold;
 
   function setRail(next: boolean) {
     setOpen(next);
@@ -57,7 +53,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen text-[#111]">
-      {gate === "lock" ? <LockScreen onUnlock={() => setGate("open")} /> : null}
       {trading ? (
         <div className={hide ? "invisible" : ""}>{children}</div>
       ) : (
@@ -114,7 +109,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         ) : null}
 
         <div className={`shell-main min-w-0 pb-32 transition-[padding] duration-200 md:pb-8 ${welcome ? "pb-0" : open ? "md:pl-[276px]" : "md:pl-[76px]"}`}>
-          <div key={gate} className={welcome ? "" : "px-5 py-8 md:px-10 md:py-9"}>
+          <div className={welcome ? "" : "px-5 py-8 md:px-10 md:py-9"}>
             {children}
           </div>
         </div>

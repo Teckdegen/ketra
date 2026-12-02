@@ -103,7 +103,7 @@ function Review() {
     if (state.phase !== "ready") return;
     const { prepared, wallet } = state;
     if (!/^[0-9a-f]{64}$/.test(wallet.seed)) {
-      setState({ phase: "error", message: "Unlock to sign.", prepared, wallet });
+      setState({ phase: "error", message: "No key on this device. Connect your wallet again.", prepared, wallet });
       return;
     }
     setState({ phase: "signing", prepared, wallet });
