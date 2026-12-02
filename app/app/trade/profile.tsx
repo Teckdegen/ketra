@@ -43,6 +43,8 @@ export function Profile({
   onPortfolio,
   onActivity,
   onDeposit,
+  onConnect,
+  connectLabel,
 }: {
   trader: string | null;
   relayer: string | null;
@@ -52,10 +54,14 @@ export function Profile({
   onDisconnect: () => void;
   onPortfolio: () => void;
   onActivity: () => void;
-  /** Bridge funds into Hyperliquid with Relay. */
+  /** Fund the Hyperliquid account with HYPE. */
   onDeposit: () => void;
+  /** Connect the wallet and derive the quantum key; shown while this browser has none. */
+  onConnect: () => Promise<void>;
+  connectLabel: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   const [view, setView] = useState<View>("home");
   const box = useRef<HTMLDivElement>(null);
   const address = relayer ?? trader;
@@ -76,9 +82,18 @@ export function Profile({
 
   if (!address) {
     return (
-      <span className="rounded-lg px-3 py-1.5 text-[12px] font-medium" style={{ background: theme.accent, color: theme.accentText }}>
-        No key
-      </span>
+      <button
+        type="button"
+        disabled={connecting}
+        onClick={() => {
+          setConnecting(true);
+          void onConnect().finally(() => setConnecting(false));
+        }}
+        className="rounded-lg px-3 py-1.5 text-[12px] font-medium disabled:opacity-60"
+        style={{ background: theme.accent, color: theme.accentText }}
+      >
+        {connecting ? "Confirm in your wallet" : connectLabel}
+      </button>
     );
   }
 

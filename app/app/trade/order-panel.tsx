@@ -20,6 +20,8 @@ export function OrderPanel({
   onDone,
   onNotice,
   onFund,
+  onConnect,
+  connectLabel = "Connect wallet",
 }: {
   market: Market;
   account: AccountView | null;
@@ -27,8 +29,11 @@ export function OrderPanel({
   initialSide?: "buy" | "sell";
   onDone: () => void;
   onNotice: (notice: Notice) => void;
-  /** Open Relay funding for `need` USDC; `then` runs once it lands (opens the position). */
+  /** Open HYPE funding for `need` USDC; `then` runs once it lands (opens the position). */
   onFund?: (need: number, then: () => void) => void;
+  /** Set while this browser has no key yet: connect the wallet and derive it. */
+  onConnect?: () => Promise<void>;
+  connectLabel?: string;
 }) {
   const [kind, setKind] = useState<"market" | "limit">("market");
   const [side, setSide] = useState<"buy" | "sell">(initialSide);
@@ -74,7 +79,7 @@ export function OrderPanel({
     event.preventDefault();
     if (baseSize <= 0 || tooSmall || busy) return;
     if (short) {
-      // Not enough USDC on Hyperliquid: bridge the shortfall (plus a little headroom) with Relay, then open.
+      // Not enough USDC on Hyperliquid: fund the shortfall (plus a little headroom) with HYPE, then open.
       const need = (margin + fee - available) * 1.02;
       onFund?.(Math.max(5, need), () => void place());
       return;
@@ -118,23 +123,36 @@ export function OrderPanel({
   }
 
   const buy = side === "buy";
-  const needsWallet = Boolean(account && !account.owner);
+  const needsKey = Boolean(onConnect);
+  const needsWallet = needsKey || Boolean(account && !account.owner);
   const needsAgent = Boolean(account && account.owner && !account.tradingEnabled);
 
   /**
-   * First run: link the wallet (it is the Hyperliquid account), bridge USDC into it with Relay if it is empty
+   * First run: link the wallet (it is the Hyperliquid account), fund it with HYPE if it is empty
    * (Hyperliquid will not approve an agent for an account with no deposit), approve Ketra's trading agent, then
    * place the order that was typed, if any.
    */
   async function setUp() {
-    if (!account || busy) return;
+    if (busy) return;
+    if (onConnect) {
+      setBusy("Confirm in your wallet");
+      try {
+        await onConnect();
+      } catch (error) {
+        fail(error);
+      } finally {
+        setBusy("");
+      }
+      return;
+    }
+    if (!account) return;
     setBusy(needsWallet ? "Confirm in your wallet" : "Approve in your wallet");
     try {
       const owner = needsWallet ? (await connectWallet()).owner : account.owner!;
       const latest = (await (await fetch(`/api/perps/account?trader=${account.trader}`, { cache: "no-store" })).json()) as AccountView;
       if (!(latest.equity > 0) && onFund) {
         setBusy("");
-        onDone(); // pick up the freshly linked wallet before the Relay sheet uses it
+        onDone(); // pick up the freshly linked wallet before the funding sheet uses it
         const need = baseSize > 0 ? (margin + fee) * 1.02 : 10;
         onFund(Math.max(5, need), () => void enable(owner, baseSize > 0));
         return;
@@ -168,20 +186,22 @@ export function OrderPanel({
 
   const label = busy
     ? busy
-    : !account
+    : needsKey
+      ? connectLabel
+      : !account
       ? "Loading account"
       : needsWallet
         ? "Connect wallet"
         : needsAgent
           ? account.equity > 0
             ? "Enable trading"
-            : "Deposit with Relay & enable trading"
+            : "Fund with HYPE & enable trading"
           : baseSize <= 0
             ? "Enter an amount"
             : tooSmall
               ? `Minimum $${market.minNotional} and ${market.minSize} ${market.base}`
               : short
-                ? `Bridge & ${buy ? "long" : "short"} with Relay`
+                ? `Fund with HYPE & ${buy ? "long" : "short"}`
                 : `Sign & ${buy ? "Long" : "Short"} ${market.base}`;
 
   return (

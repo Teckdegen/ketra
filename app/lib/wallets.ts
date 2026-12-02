@@ -148,8 +148,8 @@ export function clearWallets() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(WALLETS_CHANGED));
 }
 
-/** Full factory reset: clear storage, then hard-navigate to create so UI state is brand new. */
-export function resetDevice(to = "/create") {
+/** Full factory reset: clear storage, then hard-navigate so UI state is brand new. */
+export function resetDevice(to = "/") {
   clearWallets();
   if (typeof window !== "undefined") window.location.replace(to);
 }

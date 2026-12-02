@@ -6,13 +6,28 @@ import { bytesToHex, hexToBytes } from "@/lib/seed";
 import { addWallet, readWallets } from "@/lib/wallets";
 import { keyDerivationMessage, linkMessage, messageBytes, traderId } from "./message";
 
-type Eip1193 = { request: (args: { method: string; params?: unknown[] }) => Promise<unknown> };
+export type Eip1193 = {
+  request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
+  on?: (event: string, listener: (value: unknown) => void) => void;
+  removeListener?: (event: string, listener: (value: unknown) => void) => void;
+};
 
 const OWNER = "ketra-perps-owner";
 
-export function walletProvider(): Eip1193 | null {
+/** The wallet Web3Modal connected, if any (set by lib/perps/wallet-modal.tsx). */
+let connected: Eip1193 | null = null;
+
+export function setWalletProvider(provider: Eip1193 | null) {
+  connected = provider;
+}
+
+export function injectedProvider(): Eip1193 | null {
   const injected = (globalThis as { ethereum?: Eip1193 }).ethereum;
   return injected && typeof injected.request === "function" ? injected : null;
+}
+
+export function walletProvider(): Eip1193 | null {
+  return connected ?? injectedProvider();
 }
 
 function utf8Hex(text: string) {

@@ -1,48 +1,15 @@
 /**
- * Funding through Relay (relay.link): the trader's own wallet pays on another chain, and Relay bridges and swaps it
- * into USDC in the trader's Hyperliquid perps account (Relay's "chain" 1337). Ketra only fetches the quote; the
- * trader's wallet signs and sends every transaction, and the recipient is always the trader's own linked wallet.
+ * Funding with HYPE: the trader's own wallet pays HYPE on HyperEVM, and Relay swaps it into USDC in the trader's
+ * Hyperliquid perps account (Relay's "chain" 1337) in one transaction. Everything stays on Hyperliquid. Ketra only
+ * fetches the quote; the trader's wallet signs and sends it, and the recipient is always the trader's linked wallet.
  */
 const API = process.env.RELAY_API || "https://api.relay.link";
 export const HYPERLIQUID_CHAIN = 1337;
 const HYPERLIQUID_USDC = "0x00000000000000000000000000000000";
 const USDC_DECIMALS = 8; // Hyperliquid perps USDC on Relay
-
-/** Chains people usually hold funds on, in this order. HyperEVM pays in HYPE, which Relay swaps to USDC. */
-const CHAINS = [8453, 42161, 1, 999, 10, 56, 137];
-
-export type FundToken = { symbol: string; address: string; decimals: number };
-export type FundChain = { id: number; name: string; icon: string | null; tokens: FundToken[] };
-
-let chainCache: { at: number; value: FundChain[] } | null = null;
-
-export async function fundChains(): Promise<FundChain[]> {
-  if (chainCache && Date.now() - chainCache.at < 10 * 60_000) return chainCache.value;
-  const response = await fetch(`${API}/chains`, { cache: "no-store", signal: AbortSignal.timeout(10000) });
-  if (!response.ok) throw new Error("Relay did not answer.");
-  const body = (await response.json()) as {
-    chains?: {
-      id: number;
-      displayName: string;
-      iconUrl?: string;
-      disabled?: boolean;
-      currency?: { symbol: string; address: string; decimals: number };
-      erc20Currencies?: { symbol: string; address: string; decimals: number }[];
-    }[];
-  };
-  const byId = new Map((body.chains ?? []).filter((chain) => !chain.disabled).map((chain) => [chain.id, chain]));
-  const value = CHAINS.flatMap((id) => {
-    const chain = byId.get(id);
-    if (!chain) return [];
-    const tokens: FundToken[] = [];
-    if (chain.currency) tokens.push({ symbol: chain.currency.symbol, address: chain.currency.address, decimals: chain.currency.decimals });
-    const usdc = (chain.erc20Currencies ?? []).find((token) => token.symbol === "USDC");
-    if (usdc) tokens.push({ symbol: "USDC", address: usdc.address, decimals: usdc.decimals });
-    return tokens.length ? [{ id, name: chain.displayName, icon: chain.iconUrl ?? null, tokens }] : [];
-  });
-  chainCache = { at: Date.now(), value };
-  return value;
-}
+export const HYPER_EVM = 999;
+/** HYPE is HyperEVM's native coin. */
+const HYPE = "0x0000000000000000000000000000000000000000";
 
 export type FundTx = { chainId: number; to: string; data: string; value: string };
 
@@ -55,8 +22,8 @@ export type FundQuote = {
   seconds: number | null;
 };
 
-/** Quote exactly `usdc` landing in `owner`'s Hyperliquid account, paid from `token` on `chainId` by `owner`. */
-export async function fundQuote(input: { owner: string; chainId: number; token: string; usdc: number }): Promise<FundQuote> {
+/** Quote exactly `usdc` landing in `owner`'s Hyperliquid account, paid in HYPE on HyperEVM by `owner`. */
+export async function fundQuote(input: { owner: string; usdc: number }): Promise<FundQuote> {
   const response = await fetch(`${API}/quote/v2`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -65,9 +32,9 @@ export async function fundQuote(input: { owner: string; chainId: number; token: 
     body: JSON.stringify({
       user: input.owner,
       recipient: input.owner,
-      originChainId: input.chainId,
+      originChainId: HYPER_EVM,
       destinationChainId: HYPERLIQUID_CHAIN,
-      originCurrency: input.token,
+      originCurrency: HYPE,
       destinationCurrency: HYPERLIQUID_USDC,
       amount: String(Math.ceil(input.usdc * 10 ** USDC_DECIMALS)),
       tradeType: "EXACT_OUTPUT",
@@ -92,8 +59,8 @@ export async function fundQuote(input: { owner: string; chainId: number; token: 
     for (const item of step.items ?? []) {
       const tx = item.data;
       if (!tx?.to) continue;
-      if (Number(tx.chainId) !== input.chainId) throw new Error("Relay returned a step on another chain.");
-      txs.push({ chainId: input.chainId, to: tx.to, data: tx.data || "0x", value: tx.value || "0" });
+      if (Number(tx.chainId) !== HYPER_EVM) throw new Error("Relay returned a step off HyperEVM.");
+      txs.push({ chainId: HYPER_EVM, to: tx.to, data: tx.data || "0x", value: tx.value || "0" });
     }
   }
   const feesUsd = ["gas", "relayer"].reduce((sum, key) => sum + (Number(body.fees?.[key]?.amountUsd) || 0), 0);

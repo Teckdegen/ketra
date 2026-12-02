@@ -3,18 +3,27 @@
 import { useEffect, useState } from "react";
 import type { AccountView } from "@/lib/perps/client";
 import { walletProvider } from "@/lib/perps/connect";
-import type { FundChain, FundQuote } from "@/lib/perps/relay";
+import type { FundQuote } from "@/lib/perps/relay";
 import { theme, usd } from "./format";
 
 type Phase = "idle" | "signing" | "bridging" | "landing" | "done";
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function quoteFor(trader: string, chainId: number, token: string, usdc: number): Promise<FundQuote> {
+/** HyperEVM, so a wallet that has never used it can add it in one prompt. */
+const HYPER_EVM = {
+  chainId: "0x3e7",
+  chainName: "HyperEVM",
+  nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
+  rpcUrls: ["https://rpc.hyperliquid.xyz/evm"],
+  blockExplorerUrls: ["https://hyperevmscan.io"],
+};
+
+async function quoteFor(trader: string, usdc: number): Promise<FundQuote> {
   const response = await fetch("/api/perps/fund/quote", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ trader, chainId, token, usdc }),
+    body: JSON.stringify({ trader, usdc }),
   });
   const body = (await response.json().catch(() => ({}))) as FundQuote & { error?: string };
   if (!response.ok || body.error) throw new Error(body.error || "Relay has no route for this right now.");
@@ -22,8 +31,8 @@ async function quoteFor(trader: string, chainId: number, token: string, usdc: nu
 }
 
 /**
- * Bridge with Relay: the trader's own wallet pays on another chain; Relay bridges and swaps it to USDC in their
- * Hyperliquid account. `need` prefills the USDC to land; `onFunded` runs once it arrives (e.g. to open the position).
+ * Fund with HYPE: the trader's own wallet pays HYPE on HyperEVM; Relay swaps it to USDC in their Hyperliquid account.
+ * `need` prefills the USDC to land; `onFunded` runs once it arrives (e.g. to open the position).
  */
 export function FundSheet({
   account,
@@ -38,37 +47,21 @@ export function FundSheet({
   onClose: () => void;
   onFunded: () => void;
 }) {
-  const [chains, setChains] = useState<FundChain[] | null>(null);
-  const [chainId, setChainId] = useState(8453);
-  const [token, setToken] = useState("");
   const [usdc, setUsdc] = useState(need ? String(Math.max(5, Math.ceil(need * 100) / 100)) : "50");
   const [quote, setQuote] = useState<FundQuote | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState("");
 
-  const chain = chains?.find((item) => item.id === chainId) ?? null;
-  const tokenAddress = token || chain?.tokens[0]?.address || "";
   const amount = Number(usdc) || 0;
 
   useEffect(() => {
-    let live = true;
-    fetch("/api/perps/fund/chains")
-      .then((response) => response.json())
-      .then((body: { chains?: FundChain[]; error?: string }) => live && (body.chains ? setChains(body.chains) : setError(body.error || "Relay did not answer.")))
-      .catch(() => live && setError("Relay did not answer."));
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!tokenAddress || amount < 5 || phase !== "idle") return;
+    if (amount < 5 || phase !== "idle") return;
     let live = true;
     const timer = setTimeout(async () => {
       setQuoting(true);
       try {
-        const next = await quoteFor(account.trader, chainId, tokenAddress, amount);
+        const next = await quoteFor(account.trader, amount);
         if (live) {
           setQuote(next);
           setError("");
@@ -86,7 +79,7 @@ export function FundSheet({
       live = false;
       clearTimeout(timer);
     };
-  }, [account.trader, chainId, tokenAddress, amount, phase]);
+  }, [account.trader, amount, phase]);
 
   async function run() {
     const provider = walletProvider();
@@ -101,14 +94,14 @@ export function FundSheet({
         throw new Error(`Switch your wallet to ${account.owner.slice(0, 6)}…${account.owner.slice(-4)}.`);
       }
       // A fresh quote right before sending: Relay quotes are short-lived.
-      const fresh = await quoteFor(account.trader, chainId, tokenAddress, amount);
+      const fresh = await quoteFor(account.trader, amount);
       setQuote(fresh);
       setPhase("signing");
       try {
-        await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: `0x${chainId.toString(16)}` }] });
+        await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: HYPER_EVM.chainId }] });
       } catch (failure) {
-        if ((failure as { code?: number })?.code === 4902) throw new Error(`Add ${chain?.name ?? "that chain"} to your wallet first.`);
-        throw failure;
+        if ((failure as { code?: number })?.code !== 4902) throw failure;
+        await provider.request({ method: "wallet_addEthereumChain", params: [HYPER_EVM] });
       }
       const before = account.collateral;
       for (const tx of fresh.txs) {
@@ -131,7 +124,7 @@ export function FundSheet({
         for (let i = 0; i < 150; i++) {
           const status = (await (await fetch(`/api/perps/fund/status?id=${fresh.requestId}`)).json()) as { status?: string };
           if (status.status === "success") break;
-          if (status.status === "failure" || status.status === "refund") throw new Error("Relay could not complete the bridge; it refunds to your wallet.");
+          if (status.status === "failure" || status.status === "refund") throw new Error("Relay could not complete the swap; it refunds the HYPE to your wallet.");
           await wait(2000);
         }
       }
@@ -144,7 +137,7 @@ export function FundSheet({
       setPhase("done");
       onFunded();
     } catch (failure) {
-      const message = failure instanceof Error ? failure.message : "The bridge did not go through.";
+      const message = failure instanceof Error ? failure.message : "The deposit did not go through.";
       setError(/rejected|denied|4001/i.test(message) ? "Declined in your wallet." : message);
       setPhase("idle");
     }
@@ -152,8 +145,8 @@ export function FundSheet({
 
   const busy = phase !== "idle" && phase !== "done";
   const steps: [Phase, string][] = [
-    ["signing", "Send from your wallet"],
-    ["bridging", "Relay bridges and swaps to USDC"],
+    ["signing", "Send HYPE from your wallet"],
+    ["bridging", "Relay swaps HYPE to USDC"],
     ["landing", "USDC lands on Hyperliquid"],
   ];
 
@@ -161,16 +154,16 @@ export function FundSheet({
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onClick={() => !busy && onClose()}>
       <div
         role="dialog"
-        aria-label="Bridge with Relay"
+        aria-label="Fund with HYPE"
         onClick={(event) => event.stopPropagation()}
         className="w-full max-w-[420px] rounded-t-3xl border p-5 sm:rounded-3xl"
         style={{ background: theme.panel, borderColor: theme.line, color: theme.text }}
       >
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[16px] font-semibold">Bridge with Relay</p>
+            <p className="text-[16px] font-semibold">Fund with HYPE</p>
             <p className="mt-0.5 text-[12px]" style={{ color: theme.muted }}>
-              {purpose ?? "Bridge from any chain into USDC on Hyperliquid."}
+              {purpose ?? "Pay HYPE on HyperEVM. It lands as USDC margin on Hyperliquid."}
             </p>
           </div>
           <button type="button" onClick={onClose} disabled={busy} aria-label="Close" className="flex h-8 w-8 items-center justify-center rounded-lg disabled:opacity-40" style={{ background: theme.raised }}>
@@ -180,45 +173,7 @@ export function FundSheet({
           </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <label className="block rounded-xl px-3 py-2" style={{ background: theme.raised }}>
-            <span className="text-[11px]" style={{ color: theme.muted }}>From</span>
-            <select
-              value={chainId}
-              disabled={busy}
-              onChange={(event) => {
-                setChainId(Number(event.target.value));
-                setToken("");
-              }}
-              className="mt-0.5 w-full bg-transparent text-[14px] font-medium outline-none"
-              style={{ color: theme.text }}
-            >
-              {(chains ?? []).map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block rounded-xl px-3 py-2" style={{ background: theme.raised }}>
-            <span className="text-[11px]" style={{ color: theme.muted }}>Pay with</span>
-            <select
-              value={tokenAddress}
-              disabled={busy}
-              onChange={(event) => setToken(event.target.value)}
-              className="mt-0.5 w-full bg-transparent text-[14px] font-medium outline-none"
-              style={{ color: theme.text }}
-            >
-              {(chain?.tokens ?? []).map((item) => (
-                <option key={item.address} value={item.address}>
-                  {item.symbol}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <label className="mt-2 block rounded-xl px-3 py-2.5" style={{ background: theme.raised }}>
+        <label className="mt-4 block rounded-xl px-3 py-2.5" style={{ background: theme.raised }}>
           <span className="text-[11px]" style={{ color: theme.muted }}>USDC to land on Hyperliquid</span>
           <input
             value={usdc}
@@ -238,7 +193,7 @@ export function FundSheet({
           <div className="flex justify-between">
             <span style={{ color: theme.muted }}>Route</span>
             <span>
-              {chain?.name ?? "…"} {chain?.tokens.find((item) => item.address === tokenAddress)?.symbol ?? ""} → Relay → Hyperliquid USDC
+              HYPE on HyperEVM → Relay → Hyperliquid USDC
             </span>
           </div>
           <div className="flex justify-between">
@@ -277,12 +232,12 @@ export function FundSheet({
           {phase === "signing"
             ? "Confirm in your wallet"
             : phase === "bridging"
-              ? "Bridging with Relay"
+              ? "Swapping HYPE to USDC"
               : phase === "landing"
                 ? "Waiting for Hyperliquid"
                 : amount < 5
                   ? "Minimum $5"
-                  : `Bridge ${usd(amount)} with Relay`}
+                  : `Fund ${usd(amount)} with HYPE`}
         </button>
       </div>
     </div>

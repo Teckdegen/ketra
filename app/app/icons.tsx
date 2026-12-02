@@ -97,10 +97,11 @@ export function IconSettings({ className = "h-6 w-6" }: Props) {
  */
 export function BrandMark({ className = "h-14 w-14" }: Props) {
   return (
-    <svg viewBox="122 106 302 300" role="img" aria-label="Ketra" className={className} fill="currentColor">
-      <rect x="132" y="116" width="40" height="280" rx="4" />
-      <circle cx="246" cy="256" r="38" />
-      <path d="M300 116 H344 L414 256 L344 396 H300 L370 256 Z" />
+    <svg viewBox="0 0 1024 1024" role="img" aria-label="Ketra" className={className}>
+      <rect width="1024" height="1024" rx="220" fill="#000" />
+      {/* The arrow mark, flipped upside down: a white face and a grey fold. */}
+      <path d="M267 485 L758 758 L489 491 Z" fill="#fff" />
+      <path d="M489 491 L758 758 L484 265 Z" fill="#9b9b9b" />
     </svg>
   );
 }

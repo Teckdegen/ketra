@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { activeKeys, activeTrader, registerSeed, usePoll, type AccountView, type Market, type Timeframe } from "@/lib/perps/client";
 import { readWallets, resetDevice } from "@/lib/wallets";
-import { ownerOf } from "@/lib/perps/connect";
+import { connectWallet, ownerOf } from "@/lib/perps/connect";
+import { useWallet } from "@/lib/perps/wallet-modal";
 import { BrandMark } from "../icons";
 import { OrderBook } from "./book";
 import { Chart, type ChartLine } from "./chart";
@@ -80,7 +81,7 @@ export function TradeScreen() {
   }, []);
   const [sheet, setSheet] = useState<"buy" | "sell" | null>(null);
   const [mobileTab, setMobileTab] = useState<MobileTab>("book");
-  /** Relay funding: how much USDC to bridge, and what to do once it lands (open the position). */
+  /** HYPE funding: how much USDC to land, and what to do once it lands (open the position). */
   const [fund, setFund] = useState<{ need?: number; then?: () => void } | null>(null);
   const openFund = (need?: number, then?: () => void) => setFund({ need, then });
   const [tabRequest, setTabRequest] = useState<{ tab: Tab; at: number } | null>(null);
@@ -91,6 +92,27 @@ export function TradeScreen() {
     positionsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   const { mode, toggle } = useMode();
+  const wallet = useWallet();
+  const connectLabel = wallet.address ? "Create quantum key" : "Connect wallet";
+
+  /**
+   * No key on this browser yet. First the user picks a wallet in Web3Modal; then that wallet signs once to derive
+   * the ML-DSA-44 key and once more to link itself as relayer.
+   */
+  async function connect() {
+    try {
+      if (!wallet.address) {
+        await wallet.open();
+        return;
+      }
+      await connectWallet();
+      setTrader(activeTrader());
+      setNotice({ tone: "ok", text: "Wallet connected", detail: "Your ML-DSA-44 key now lives in this browser." });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not connect.";
+      setNotice({ tone: "error", text: /rejected|denied|4001/i.test(message) ? "The signature was declined in your wallet." : message });
+    }
+  }
 
   useEffect(() => {
     const id = activeTrader();
@@ -207,7 +229,9 @@ export function TradeScreen() {
             account={account}
             mode={mode}
             onToggleMode={toggle}
-            onDisconnect={() => resetDevice("/create")}
+            onDisconnect={() => resetDevice("/")}
+            onConnect={connect}
+            connectLabel={connectLabel}
             onPortfolio={() => showTab("positions")}
             onActivity={() => showTab("fills")}
             onDeposit={() => (account?.owner ? openFund() : setNotice({ tone: "error", text: "Connect your wallet first." }))}
@@ -308,7 +332,7 @@ export function TradeScreen() {
             className="hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:w-[320px] lg:shrink-0 lg:overflow-y-auto"
             style={{ background: theme.panel }}
           >
-            <OrderPanel key={market.name} market={market} account={account} pickedPrice={picked} onDone={accountPoll.refresh} onNotice={setNotice} onFund={openFund} />
+            <OrderPanel key={market.name} market={market} account={account} pickedPrice={picked} onDone={accountPoll.refresh} onNotice={setNotice} onFund={openFund} onConnect={trader ? undefined : connect} connectLabel={connectLabel} />
           </aside>
 
           {/* Mobile: Buy and Sell open the order form in a sheet. */}
@@ -358,6 +382,8 @@ export function TradeScreen() {
                   }}
                   onNotice={setNotice}
                   onFund={openFund}
+                  onConnect={trader ? undefined : connect}
+                  connectLabel={connectLabel}
                 />
               </div>
             </div>
@@ -369,13 +395,13 @@ export function TradeScreen() {
         <FundSheet
           account={account}
           need={fund.need}
-          purpose={fund.then ? "Bridges just enough USDC to Hyperliquid, then opens your position." : undefined}
+          purpose={fund.then ? "Swaps just enough HYPE into USDC on Hyperliquid, then opens your position." : undefined}
           onClose={() => setFund(null)}
           onFunded={() => {
             const then = fund.then;
             setFund(null);
             accountPoll.refresh();
-            setNotice({ tone: "ok", text: "USDC landed on Hyperliquid", detail: then ? "Opening your position…" : "Bridged with Relay." });
+            setNotice({ tone: "ok", text: "USDC landed on Hyperliquid", detail: then ? "Opening your position…" : "Paid in HYPE." });
             then?.();
           }}
         />

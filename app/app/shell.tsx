@@ -28,7 +28,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
       const hasWallet = hasDeviceWallet();
       const active = state.wallets.find((wallet) => wallet.id === state.activeId);
       setEntered(hasWallet);
-      if (!hasWallet && path !== "/start" && path !== "/create") router.replace("/create");
+      // Without a key every screen but trading sends you back to it; the trade screen connects.
+      if (!hasWallet && path !== "/") router.replace("/");
       setAccountLabel(active?.address ? `${active.address.slice(0, 6)}…${active.address.slice(-4)}` : "No account yet");
     }
     sync();
@@ -40,10 +41,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
     };
   }, [path, router]);
 
-  const welcome = path === "/start" || path === "/create" || path === "/add";
-  // The trade screen and the connect screens draw their own full-page layout.
-  const trading = path === "/" || welcome;
-  const hold = !welcome && entered === false;
+  // The trade screen draws its own full-page layout.
+  const trading = path === "/";
+  const hold = !trading && entered === false;
   const hide = hold;
 
   function setRail(next: boolean) {
@@ -57,7 +57,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className={hide ? "invisible" : ""}>{children}</div>
       ) : (
       <div className={hide ? "invisible" : ""}>
-        <aside className={`shell-aside glass fixed top-3 bottom-3 left-3 z-30 w-[248px] flex-col rounded-[28px] px-3 py-5 ${welcome || !open ? "hidden" : "hidden md:flex"}`}>
+        <aside className={`shell-aside glass fixed top-3 bottom-3 left-3 z-30 w-[248px] flex-col rounded-[28px] px-3 py-5 ${!open ? "hidden" : "hidden md:flex"}`}>
           <div className="flex items-center justify-between px-3">
             <Link href="/" className="flex items-center gap-2.5">
               <BrandMark className="h-8 w-8 rounded-[10px]" />
@@ -95,7 +95,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <p className="px-3 pt-4 text-[12px] text-[#8a8a8a]">{accountLabel}</p>
         </aside>
 
-        {!welcome && !open ? (
+        {!open ? (
           <button
             type="button"
             onClick={() => setRail(true)}
@@ -108,13 +108,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </button>
         ) : null}
 
-        <div className={`shell-main min-w-0 pb-32 transition-[padding] duration-200 md:pb-8 ${welcome ? "pb-0" : open ? "md:pl-[276px]" : "md:pl-[76px]"}`}>
-          <div className={welcome ? "" : "px-5 py-8 md:px-10 md:py-9"}>
+        <div className={`shell-main min-w-0 pb-32 transition-[padding] duration-200 md:pb-8 ${open ? "md:pl-[276px]" : "md:pl-[76px]"}`}>
+          <div className="px-5 py-8 md:px-10 md:py-9">
             {children}
           </div>
         </div>
 
-        <nav className={`shell-tabbar glass fixed inset-x-3 bottom-3 z-30 grid grid-cols-1 rounded-[26px] px-1 pt-1 pb-[max(6px,env(safe-area-inset-bottom))] md:hidden ${welcome ? "!hidden" : ""}`}>
+        <nav className={`shell-tabbar glass fixed inset-x-3 bottom-3 z-30 grid grid-cols-1 rounded-[26px] px-1 pt-1 pb-[max(6px,env(safe-area-inset-bottom))] md:hidden`}>
           {items.map((item) => {
             const active = activePath(path, item.href);
             const Icon = item.Icon;

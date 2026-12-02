@@ -172,8 +172,8 @@ export default function Receive() {
         ) : (
           <div className="glass rounded-[28px] px-6 py-12 text-center">
             <p className="text-[15px] text-[#8a8a8a]">{error || "No address yet"}</p>
-            <Link href="/add" className="mt-6 inline-block h-12 rounded-full bg-black px-6 text-[15px] font-medium leading-[48px] text-white">
-              Add wallet
+            <Link href="/" className="mt-6 inline-block h-12 rounded-full bg-black px-6 text-[15px] font-medium leading-[48px] text-white">
+              Connect wallet
             </Link>
           </div>
         )}
