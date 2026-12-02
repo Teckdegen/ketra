@@ -30,7 +30,7 @@ export function GetStarted() {
           <a href="/" className="mr-2 text-[13px] font-bold tracking-[-0.04em] italic sm:mr-3">
             KETRA
           </a>
-          <a href="https://wallet.ketra.network" className="rounded-full bg-black px-4 py-2 text-[13px] font-medium text-white hover:bg-[#222]">
+          <a href="https://app.drade.xyz" className="rounded-full bg-black px-4 py-2 text-[13px] font-medium text-white hover:bg-[#222]">
             Launch app
           </a>
         </nav>
@@ -49,7 +49,7 @@ export function GetStarted() {
             <h2 className="text-center text-[13px] font-semibold tracking-[-0.02em]">Web</h2>
             <div className="mt-3 flex justify-center sm:mt-4">
               <a
-                href="https://wallet.ketra.network"
+                href="https://app.drade.xyz"
                 className="flex w-[120px] flex-col items-center gap-1.5 rounded-2xl px-1 py-2 hover:bg-[#f6f6f6]"
               >
                 <Brand src="/logos/platforms/web.svg" alt="Web wallet" />

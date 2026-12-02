@@ -3,7 +3,8 @@ import { ScrollCards } from "./scroll-cards";
 import { SiteHeader } from "./site-header";
 import { StepDeck } from "./step-deck";
 
-const APP = "https://wallet.ketra.network";
+const APP = "https://app.drade.xyz";
+const X_URL = "https://x.com/dradeperps";
 
 const FAQ = [
   ["What is Drade?", "A wallet app for trading Hyperliquid perps from your own wallet. Your Drade identity is a post-quantum ML-DSA-44 key, and your money stays in your own Hyperliquid account."],
@@ -12,7 +13,7 @@ const FAQ = [
     "When you connect, your wallet signs one message and Drade derives an ML-DSA-44 key from it, right on your device. ML-DSA-44 is NIST's FIPS 204 post-quantum signature, and that key is your Drade identity: it registers and proves your account. Your orders on Hyperliquid are still signed with a standard Ethereum key, because that is the only kind Hyperliquid accepts today.",
   ],
   ["Who holds my funds?", "You do, and only you. Your money never goes to Drade: it sits in your own Hyperliquid account, under your own wallet address. The trading key on your device can only place and cancel orders, and Hyperliquid itself blocks it from withdrawing or sending funds. Only your wallet can move your money, and Drade's servers hold no keys at all."],
-  ["How do I fund my account?", "Pay HYPE from HyperEVM in your own wallet. Relay swaps it, and it lands as USDC margin on Hyperliquid."],
+  ["How do I fund my account?", "Send USDC on HyperEVM from your own wallet and it lands as margin in your Hyperliquid account, usually in seconds. There is no bridge and no swap. Your wallet pays a tiny amount of HYPE for gas."],
   ["What can I trade?", "The perp markets listed on Hyperliquid, within Hyperliquid's own leverage limits and minimum order sizes."],
 ];
 
@@ -107,14 +108,14 @@ export default function Home() {
             </PhoneCard>
           </Step>
 
-          <Step n="04" title="Fund with HYPE in seconds." body="Pay HYPE on HyperEVM from your own wallet. Relay swaps it and it lands as USDC margin on Hyperliquid.">
+          <Step n="04" title="Fund with USDC in seconds." body="Send USDC on HyperEVM from your own wallet. It lands as margin on Hyperliquid, with no bridge and no swap.">
             <PhoneCard lift={42}>
               <img src="/screens/trade.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-top" />
               <div className="absolute inset-0 bg-black/65" />
               <div className="absolute inset-x-0 bottom-0 rounded-t-[22px] border-t px-4 pt-4 pb-5 text-white" style={{ background: screen.panel, borderColor: screen.line }}>
                 <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/20" />
                 <div className="flex items-center justify-between">
-                  <p className="text-[15px] font-semibold">Fund with HYPE</p>
+                  <p className="text-[15px] font-semibold">Fund with USDC</p>
                   <span className="flex h-6 w-6 items-center justify-center rounded-md text-[11px]" style={{ background: screen.raised, color: screen.muted }}>✕</span>
                 </div>
                 <div className="mt-3 rounded-xl px-3 py-2.5" style={{ background: screen.raised }}>
@@ -130,12 +131,12 @@ export default function Home() {
                 <div className="mt-2 flex items-center justify-between rounded-xl px-3 py-2.5 text-[11px]" style={{ background: screen.raised }}>
                   <span style={{ color: screen.muted }}>You pay</span>
                   <span className="flex items-center gap-1.5 font-medium">
-                    <img src="/logos/hype.svg" alt="" className="h-4 w-4" />
-                    HYPE on HyperEVM
+                    <img src="/logos/usdc.svg" alt="" className="h-4 w-4 invert" />
+                    USDC on HyperEVM
                   </span>
                 </div>
                 <div className="mt-3 space-y-2.5 text-[11px]">
-                  {["Send HYPE from your wallet", "Relay swaps HYPE to USDC", "USDC lands on Hyperliquid"].map((step, index) => (
+                  {["Approve USDC", "Deposit to Hyperliquid", "USDC lands as margin"].map((step, index) => (
                     <div key={step} className="flex items-center gap-2.5" style={{ color: index < 2 ? "#fff" : screen.muted }}>
                       <span
                         className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full text-[9px] font-bold"
@@ -269,13 +270,13 @@ export default function Home() {
       </section>
 
       <footer className="border-t border-black/[0.08]">
-        <div className="mx-auto flex max-w-[1280px] flex-col gap-5 px-5 py-8 text-[14px] sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:text-[15px]">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between px-5 py-8 text-[14px] sm:px-8 sm:text-[15px]">
           <p className="text-black/55">© 2026 Drade.</p>
-          <nav className="flex gap-7">
-            <a href={APP} className="hover:text-black/60">Launch app</a>
-            <a href="/get-started" className="hover:text-black/60">Get started</a>
-            <a href="/privacy" className="hover:text-black/60">Privacy</a>
-          </nav>
+          <a href={X_URL} target="_blank" rel="noopener noreferrer" aria-label="Drade on X" className="transition-opacity hover:opacity-60">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z" />
+            </svg>
+          </a>
         </div>
       </footer>
     </div>

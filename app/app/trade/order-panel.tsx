@@ -30,7 +30,7 @@ export function OrderPanel({
   initialSide?: "buy" | "sell";
   onDone: () => void;
   onNotice: (notice: Notice) => void;
-  /** Open HYPE funding for `need` USDC; `then` runs once it lands (opens the position). */
+  /** Open USDC funding for `need` USDC; `then` runs once it lands (opens the position). */
   onFund?: (need: number, then: () => void) => void;
   /** Set while this browser has no key yet: connect the wallet and derive it. */
   onConnect?: () => Promise<void>;
@@ -80,7 +80,7 @@ export function OrderPanel({
     event.preventDefault();
     if (baseSize <= 0 || tooSmall || busy) return;
     if (short) {
-      // Not enough USDC on Hyperliquid: fund the shortfall (plus a little headroom) with HYPE, then open.
+      // Not enough USDC on Hyperliquid: fund the shortfall (plus a little headroom) with USDC, then open.
       const need = (margin + fee - available) * 1.02;
       onFund?.(Math.max(5, need), () => void place());
       return;
@@ -128,7 +128,7 @@ export function OrderPanel({
   const needsAgent = Boolean(account && account.owner && !account.tradingEnabled);
 
   /**
-   * First run: link the wallet (it is the Hyperliquid account), fund it with HYPE if it is empty
+   * First run: link the wallet (it is the Hyperliquid account), fund it with USDC if it is empty
    * (Hyperliquid will not approve an agent for an account with no deposit), approve Ketra's trading agent, then
    * place the order that was typed, if any.
    */
@@ -195,13 +195,13 @@ export function OrderPanel({
         : needsAgent
           ? account.equity > 0
             ? "Enable trading"
-            : "Fund with HYPE & enable trading"
+            : "Fund with USDC & enable trading"
           : baseSize <= 0
             ? "Enter an amount"
             : tooSmall
               ? `Minimum $${market.minNotional} and ${market.minSize} ${market.base}`
               : short
-                ? `Fund with HYPE & ${buy ? "long" : "short"}`
+                ? `Fund with USDC & ${buy ? "long" : "short"}`
                 : `Sign & ${buy ? "Long" : "Short"} ${market.base}`;
 
   return (

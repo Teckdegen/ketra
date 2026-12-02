@@ -82,7 +82,7 @@ export function TradeScreen() {
   }, []);
   const [sheet, setSheet] = useState<"buy" | "sell" | null>(null);
   const [mobileTab, setMobileTab] = useState<MobileTab>("book");
-  /** HYPE funding: how much USDC to land, and what to do once it lands (open the position). */
+  /** USDC funding: how much USDC to land, and what to do once it lands (open the position). */
   const [fund, setFund] = useState<{ need?: number; then?: () => void } | null>(null);
   const openFund = (need?: number, then?: () => void) => setFund({ need, then });
   const [tabRequest, setTabRequest] = useState<{ tab: Tab; at: number } | null>(null);
@@ -223,9 +223,6 @@ export function TradeScreen() {
           <BrandMark className="h-7 w-7" />
         </Link>
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
-          <span className="hidden text-[12px] md:inline" style={{ color: theme.muted }}>
-            Quantum ID <span style={{ color: theme.text }}>ML-DSA-44</span>
-          </span>
           <Profile
             trader={trader}
             relayer={relayer}
@@ -398,13 +395,13 @@ export function TradeScreen() {
         <FundSheet
           account={account}
           need={fund.need}
-          purpose={fund.then ? "Swaps just enough HYPE into USDC on Hyperliquid, then opens your position." : undefined}
+          purpose={fund.then ? "Moves just enough USDC from HyperEVM to Hyperliquid, then opens your position." : undefined}
           onClose={() => setFund(null)}
           onFunded={() => {
             const then = fund.then;
             setFund(null);
             accountPoll.refresh();
-            setNotice({ tone: "ok", text: "USDC landed on Hyperliquid", detail: then ? "Opening your position…" : "Paid in HYPE." });
+            setNotice({ tone: "ok", text: "USDC landed on Hyperliquid", detail: then ? "Opening your position…" : "Sent from HyperEVM." });
             then?.();
           }}
         />

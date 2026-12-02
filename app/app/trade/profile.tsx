@@ -32,6 +32,25 @@ function Copy({ value }: { value: string }) {
   );
 }
 
+function CopyButton({ value }: { value: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void navigator.clipboard.writeText(value).then(() => {
+          setDone(true);
+          setTimeout(() => setDone(false), 1400);
+        });
+      }}
+      className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl border text-[13px] font-medium"
+      style={{ borderColor: theme.line, background: theme.panel, color: theme.text }}
+    >
+      {done ? "Copied" : "Copy address"}
+    </button>
+  );
+}
+
 /** The connected-wallet button, and the wallet panel it opens: balance, send, receive and recent activity. */
 export function Profile({
   trader,
@@ -54,7 +73,7 @@ export function Profile({
   onDisconnect: () => void;
   onPortfolio: () => void;
   onActivity: () => void;
-  /** Fund the Hyperliquid account with HYPE. */
+  /** Fund the Hyperliquid account with USDC. */
   onDeposit: () => void;
   /** Connect the wallet and derive the quantum key; shown while this browser has none. */
   onConnect: () => Promise<void>;
@@ -145,7 +164,7 @@ export function Profile({
         <div
           role="dialog"
           aria-label="Wallet"
-          className="fixed inset-x-2 top-16 z-50 max-h-[calc(100vh-80px)] overflow-y-auto rounded-3xl border p-5 shadow-2xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-[360px]"
+          className="fixed inset-x-2 top-16 z-50 max-h-[calc(100vh-80px)] overflow-y-auto rounded-3xl border p-5 whitespace-normal shadow-2xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-[360px]"
           style={{ background: theme.panel, borderColor: theme.line, color: theme.text }}
         >
           {view === "home" ? (
@@ -286,27 +305,46 @@ export function Profile({
           ) : (
             <div>
               <Back onBack={() => setView("home")} title="Receive USDC" />
-              <div className="mt-5 flex justify-center">
-                <WalletAvatar seed={address} className="h-20 w-20" />
-              </div>
-              {[
-                ["Your Hyperliquid account", relayer],
-                ["Quantum trader id", trader],
-              ]
-                .filter(([, value]) => value)
-                .map(([label, value]) => (
-                  <div key={label} className="mt-4 rounded-xl border p-3" style={{ borderColor: theme.line }}>
-                    <p className="flex items-center justify-between text-[12px]" style={{ color: theme.muted }}>
-                      {label}
-                      <Copy value={value as string} />
-                    </p>
-                    <p className="mt-1 font-mono text-[13px] break-all">{value}</p>
+              {relayer ? (
+                <>
+                  <div className="mt-5 rounded-2xl border p-4" style={{ borderColor: theme.line, background: theme.raised }}>
+                    <div className="flex items-center gap-3">
+                      <WalletAvatar seed={relayer} className="h-11 w-11 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-[12px]" style={{ color: theme.muted }}>Your Hyperliquid account</p>
+                        <p className="font-mono text-[17px] font-semibold tracking-tight">{short(relayer)}</p>
+                      </div>
+                    </div>
+                    <p className="mt-3 font-mono text-[12px] leading-5 break-all" style={{ color: theme.muted }}>{relayer}</p>
+                    <CopyButton value={relayer} />
                   </div>
-                ))}
-              <p className="mt-4 text-[12px] leading-5" style={{ color: theme.muted }}>
-                Your wallet address is your Hyperliquid account: other Hyperliquid users can send USDC to it, or deposit from your
-                wallet on Hyperliquid. The quantum trader id only identifies your ML-DSA-44 key in Drade; don&apos;t send funds to it.
-              </p>
+
+                  <ul className="mt-4 space-y-2.5 text-[13px] leading-5">
+                    <li className="flex gap-2.5">
+                      <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: theme.up }} />
+                      <span>Other Hyperliquid users can send USDC straight to this address.</span>
+                    </li>
+                    <li className="flex gap-2.5">
+                      <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: theme.up }} />
+                      <span>Holding USDC on HyperEVM? Deposit it below, with no fee.</span>
+                    </li>
+                  </ul>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      onDeposit();
+                    }}
+                    className="mt-4 h-11 w-full rounded-xl text-[14px] font-semibold"
+                    style={{ background: theme.accent, color: theme.accentText }}
+                  >
+                    Deposit USDC from HyperEVM
+                  </button>
+                </>
+              ) : (
+                <p className="mt-5 text-[13px]" style={{ color: theme.muted }}>Connect your wallet to see your Hyperliquid account.</p>
+              )}
             </div>
           )}
         </div>
