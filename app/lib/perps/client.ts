@@ -64,30 +64,6 @@ export async function registerSeed(seedHex: string) {
   return result.trader;
 }
 
-export type Signed<T> = T & { signatureBytes: number; signMs: number };
-
-/** Sign an action with the active wallet's ML-DSA-44 key and send it. Registers the key first if needed. */
-export async function signAndSend<T = Record<string, unknown>>(action: Action): Promise<Signed<T>> {
-  const keys = activeKeys();
-  if (!keys) throw new Error("No key on this device. Connect your wallet again.");
-  const started = performance.now();
-  const envelope = envelopeFor(keys.trader, action);
-  const signature = sign(envelope, keys.secretKey);
-  const signMs = performance.now() - started;
-  try {
-    const result = await post<T>("/api/perps/action", { envelope, signature });
-    return { ...result, signatureBytes: signature.length / 2, signMs };
-  } catch (error) {
-    if (error instanceof Error && /Register first/.test(error.message)) {
-      const store = readWallets();
-      const wallet = store.wallets.find((item) => item.id === store.activeId);
-      if (wallet) await registerSeed(wallet.seed);
-      return signAndSend<T>(action);
-    }
-    throw error;
-  }
-}
-
 /** Poll a JSON endpoint. Keeps the last good value while a refresh is in flight or fails. */
 export function usePoll<T>(url: string | null, every: number) {
   const [data, setData] = useState<T | null>(null);

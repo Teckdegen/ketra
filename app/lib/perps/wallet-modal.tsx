@@ -23,7 +23,7 @@ const modal =
         defaultNetwork: hyperEvm,
         projectId,
         metadata: {
-          name: "Ketra",
+          name: "Drade",
           description: "Quantum perps on Hyperliquid",
           url: window.location.origin,
           icons: [`${window.location.origin}/icon.svg`],

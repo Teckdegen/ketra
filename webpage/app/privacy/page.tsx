@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy · Ketra",
-  description: "How Ketra handles data in the website and web wallet.",
+  title: "Privacy · Drade",
+  description: "How Drade handles data in the website and web wallet.",
 };
 
 export default function PrivacyPage() {
@@ -26,7 +26,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-[1.15rem] font-semibold tracking-[-0.02em] text-black">Who we are</h2>
             <p className="mt-2">
-              Ketra is a quantum-resistant smart-account wallet for Elysium. This policy covers the marketing site
+              Drade is a quantum-resistant smart-account wallet for Elysium. This policy covers the marketing site
               (ketra.network) and the web wallet (wallet.ketra.network).
             </p>
           </section>
@@ -34,12 +34,12 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-[1.15rem] font-semibold tracking-[-0.02em] text-black">What we collect</h2>
             <p className="mt-2">
-              Ketra is built so you keep control of your keys. We do not sell user data. We do not run ads against your
+              Drade is built so you keep control of your keys. We do not sell user data. We do not run ads against your
               wallet activity.
             </p>
             <ul className="mt-3 list-disc space-y-2 pl-5">
               <li>
-                <span className="font-medium text-black">Owner keys and seeds</span> stay on your device. Ketra does not
+                <span className="font-medium text-black">Owner keys and seeds</span> stay on your device. Drade does not
                 receive, store, or recover your seed or ML-DSA-44 owner key.
               </li>
               <li>
@@ -59,7 +59,7 @@ export default function PrivacyPage() {
             <ul className="mt-3 list-disc space-y-2 pl-5">
               <li>We do not sell or rent personal data.</li>
               <li>We do not use wallet data for credit scoring or lending decisions.</li>
-              <li>We do not transfer user data for purposes unrelated to running Ketra.</li>
+              <li>We do not transfer user data for purposes unrelated to running Drade.</li>
             </ul>
           </section>
 
@@ -67,7 +67,7 @@ export default function PrivacyPage() {
             <h2 className="text-[1.15rem] font-semibold tracking-[-0.02em] text-black">Third parties</h2>
             <p className="mt-2">
               The wallet talks to public Elysium infrastructure and Relay (RPC, explorers, and DeFi contracts you choose to
-              use). Those networks are independent of Ketra. When you leave Ketra for another site, that site&apos;s
+              use). Those networks are independent of Drade. When you leave Drade for another site, that site&apos;s
               privacy policy applies.
             </p>
           </section>

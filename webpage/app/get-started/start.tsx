@@ -30,8 +30,8 @@ export function GetStarted() {
           <a href="/" className="mr-2 text-[13px] font-bold tracking-[-0.04em] italic sm:mr-3">
             KETRA
           </a>
-          <a href="/docs" className="rounded-full bg-black px-4 py-2 text-[13px] font-medium text-white hover:bg-[#222]">
-            Docs
+          <a href="https://wallet.ketra.network" className="rounded-full bg-black px-4 py-2 text-[13px] font-medium text-white hover:bg-[#222]">
+            Launch app
           </a>
         </nav>
       </header>
@@ -40,7 +40,7 @@ export function GetStarted() {
         <div className="text-center">
           <h1 className="text-[1.85rem] leading-none font-medium tracking-[-0.04em] text-black sm:text-[2.35rem]">Get started</h1>
           <p className="mx-auto mt-2 max-w-[48ch] text-[13px] leading-5 text-[#8a8a8a] sm:text-[14px]">
-            Ketra runs in your browser. Open the web wallet to create an account or restore one from your seed.
+            Drade runs in your browser. Open the web wallet to create an account or restore one from your seed.
           </p>
         </div>
 

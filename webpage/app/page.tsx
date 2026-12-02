@@ -1,357 +1,283 @@
-import { Ledger } from "./ledger";
-import { Research } from "./research";
+import { AppBar, PhoneCard, screen } from "./phone";
+import { ScrollCards } from "./scroll-cards";
+import { SiteHeader } from "./site-header";
+import { StepDeck } from "./step-deck";
 
-const links = [
-  { href: "#product", label: "Product" },
-  { href: "#authorization", label: "Authorization" },
-  { href: "#chains", label: "Chains" },
-  { href: "#developers", label: "Developers" },
-  { href: "/docs", label: "Docs" },
+const APP = "https://wallet.ketra.network";
+
+const FAQ = [
+  ["What is Drade?", "A wallet app for trading Hyperliquid perps from your own wallet. Your Drade identity is a post-quantum ML-DSA-44 key, and your money stays in your own Hyperliquid account."],
+  [
+    "What does \u201cquantum key\u201d mean?",
+    "When you connect, your wallet signs one message and Drade derives an ML-DSA-44 key from it, right on your device. ML-DSA-44 is NIST's FIPS 204 post-quantum signature, and that key is your Drade identity: it registers and proves your account. Your orders on Hyperliquid are still signed with a standard Ethereum key, because that is the only kind Hyperliquid accepts today.",
+  ],
+  ["Who holds my funds?", "You do, and only you. Your money never goes to Drade: it sits in your own Hyperliquid account, under your own wallet address. The trading key on your device can only place and cancel orders, and Hyperliquid itself blocks it from withdrawing or sending funds. Only your wallet can move your money, and Drade's servers hold no keys at all."],
+  ["How do I fund my account?", "Pay HYPE from HyperEVM in your own wallet. Relay swaps it, and it lands as USDC margin on Hyperliquid."],
+  ["What can I trade?", "The perp markets listed on Hyperliquid, within Hyperliquid's own leverage limits and minimum order sizes."],
 ];
 
-const marks = [
-  { name: "Elysium", src: "https://assets.relay.link/icons/99901/light.png" },
-  { name: "HYPE", src: "/logos/hype.svg" },
-  { name: "Uniswap", src: "/logos/uniswap.svg" },
-  { name: "USDC", src: "/logos/usdc.svg" },
-];
+/** A stand-in ML-DSA-44 public key for the background of the long-run card. */
+const KEY_HEX = Array.from({ length: 1312 }, (_, i) => ((i * 2654435761) >>> 0).toString(16).slice(-2).padStart(2, "0")).join("");
 
-/** Daily Hyperliquid perp volume in $B, Oct 29 – Nov 30, 2026: every perp market's 1d candle, volume × typical price. */
-const PERP_VOLUME = [
-  12.7, 9.9, 2.3, 2.3, 5.9, 4.7, 10.8, 9.3, 4.8, 1.6, 4.2, 6.3, 6.8, 5.0, 6.0, 8.8, 11.0, 8.5, 6.8, 6.2, 5.7, 7.0, 10.3, 8.1, 4.9, 8.3,
-  5.4, 7.0, 3.7, 6.1, 2.4, 5.7, 6.7,
-];
+/** One step: a phone running Drade on a dark card, and the number and copy on a grey card beside it. */
+function Step({ n, title, body, children }: { n: string; title: string; body: string; children: React.ReactNode }) {
+  return (
+    <div className="grid h-full grid-cols-2 gap-2.5 sm:gap-5">
+      {children}
+      <article className="flex flex-col justify-between rounded-[20px] bg-[#f5f5f5] p-4 sm:rounded-[32px] sm:p-10 lg:p-14">
+        <p className="text-[40px] leading-none font-medium tracking-[-0.06em] sm:text-[88px] lg:text-[128px]">{n}</p>
+        <p className="max-w-[24ch] text-[13px] leading-[1.25] tracking-[-0.02em] text-black/45 sm:text-[22px] lg:text-[30px] lg:tracking-[-0.03em]">
+          <span className="font-medium text-black">{title}</span> {body}
+        </p>
+      </article>
+    </div>
+  );
+}
 
 export default function Home() {
   return (
-    <div className="relative min-h-screen bg-[#f4f4f4] text-[#111]">
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[220px] w-full"
-        viewBox="0 0 1440 220"
-        preserveAspectRatio="xMidYMin meet"
-        fill="none"
-      >
-        <path d="M-160 8C180 150 620 176 900 92C1180 8 1360 70 1620 -20" stroke="#c6c6c6" strokeWidth="2.3" />
-        <path d="M-180 36C160 178 600 204 900 118C1200 32 1380 98 1640 6" stroke="#c6c6c6" strokeWidth="2.3" />
-        <path d="M980 -30C1120 70 1280 20 1460 90C1580 136 1660 40 1760 110" stroke="#c6c6c6" strokeWidth="2.3" />
-        <path className="hero-line-a" pathLength="1000" d="M-160 8C180 150 620 176 900 92C1180 8 1360 70 1620 -20" stroke="#8a8a8a" strokeWidth="2.7" />
-        <path className="hero-line-b" pathLength="1000" d="M-180 36C160 178 600 204 900 118C1200 32 1380 98 1640 6" stroke="#8a8a8a" strokeWidth="2.7" />
-      </svg>
-      <header className="sticky top-0 z-30 flex justify-center bg-transparent px-4 py-4 sm:py-5">
-        <nav className="flex max-w-full items-center gap-1 rounded-full bg-[#ececec] py-1.5 pr-1.5 pl-4 sm:gap-2 sm:pl-5">
-          <a href="#top" className="mr-2 flex items-center gap-1.5 text-[13px] font-bold tracking-[-0.04em] italic sm:mr-4">
-            <img src="/ketra.svg" alt="" className="h-5 w-5" />
-            KETRA
-          </a>
-          <div className="hidden items-center md:flex">
-            {links.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="rounded-full px-3 py-2 text-[13px] font-medium text-[#1c1c1c] hover:bg-black/5"
-              >
-                {link.label}
-              </a>
-            ))}
-          </div>
-        </nav>
-      </header>
-      <div className="relative flex min-h-[calc(100vh-88px)] flex-col overflow-hidden">
-      <main id="top" className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center px-6">
-        <div className="flex flex-1 flex-col items-center justify-center pt-24 pb-8 text-center sm:pt-32">
-          <h1 className="text-[2.5rem] leading-[0.95] font-medium tracking-[-0.04em] text-black sm:text-[3.45rem]">
-            Quantum Perps
-            <br />
-            on Elysium
-          </h1>
-          <p className="mt-4 max-w-xl text-[15px] leading-6 font-normal text-[#8a8a8a]">
-            Trade perpetuals with a post-quantum key. Every order, cancel and close is signed with ML-DSA-44 before it goes through.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <a
-              href="/get-started"
-              className="rounded-full bg-black px-4 py-2 text-[13px] font-medium text-white hover:bg-[#222]"
-            >
-              Get started
-            </a>
-            <a
-              href="/docs"
-              className="rounded-full bg-[#e6e6e6] px-4 py-2 text-[13px] font-medium text-black hover:bg-[#dedede]"
-            >
-              Docs
-            </a>
-          </div>
-        </div>
+    <div className="min-h-screen bg-white text-[#0a0a0a]">
+      <SiteHeader app={APP} />
 
-      </main>
-      <div className="relative z-10 w-full min-w-0 overflow-hidden pb-12">
-        <div className="logo-marquee flex w-max">
-          {[0, 1].map((copy) => (
-            <ul key={copy} aria-hidden={copy === 1} className="flex shrink-0 items-center">
-              {Array.from({ length: 8 }, (_, repeat) =>
-                marks.map((mark) => (
-                  <li key={`${repeat}-${mark.name}`} className="flex shrink-0 items-center gap-1.5 pr-10 text-[#9a9a9a]">
-                    <img src={mark.src} alt="" className="h-7 w-auto opacity-70 brightness-0" />
-                    <span className="text-[10px] font-medium tracking-[-0.02em] whitespace-nowrap">{mark.name}</span>
-                  </li>
-                )),
-              )}
-            </ul>
-          ))}
-        </div>
-      </div>
-      </div>
+      <section id="top" className="hero-night relative flex min-h-[100svh] items-center justify-center overflow-hidden px-5 pt-[10vh] text-center">
+        <h1 className="font-display relative mx-auto text-[8.4vw] leading-[0.98] font-semibold tracking-[-0.055em] whitespace-nowrap text-white lg:text-[112px]">
+          Trade perps with a
+          <br />
+          <span className="text-[#d4d4d4]">quantum identity.</span>
+        </h1>
+      </section>
 
-      <section id="product" className="relative z-10 mx-auto max-w-[1180px] scroll-mt-24 px-5 pt-8 pb-12 sm:px-8">
-        <div className="grid items-stretch gap-4 lg:grid-cols-3">
-          <article id="authorization" className="flex flex-col overflow-hidden rounded-[28px] bg-white px-6 pt-6">
-            <h3 className="text-[14px] font-semibold tracking-[-0.01em]">
-              The account holds it <span className="text-[#c8c8c8]">›</span>
-            </h3>
-            <p className="mt-2 max-w-[34ch] text-[13px] leading-[1.45] text-[#8d8d8d]">
-              HYPE and tokens sit on the Ketra account. The key that pays gas can submit a transaction. It cannot spend.
-            </p>
-            <div className="relative mt-3 h-[300px]">
-              <div
-                className="dot-drift absolute inset-x-[-8%] bottom-[-18%] h-[118%]"
-                style={{
-                  backgroundImage: "radial-gradient(#b5b5b5 1.25px, transparent 1.4px)",
-                  backgroundSize: "11px 11px",
-                  maskImage: "radial-gradient(circle at 50% 62%, #000 26%, transparent 70%)",
-                  WebkitMaskImage: "radial-gradient(circle at 50% 62%, #000 26%, transparent 70%)",
-                }}
-              />
-              <span className="pulse-ring absolute bottom-[38%] left-1/2 h-16 w-16 rounded-full border border-[#111]" />
-              <span className="pulse-ring absolute bottom-[38%] left-1/2 h-16 w-16 rounded-full border border-[#111] [animation-delay:1.4s]" />
-              <span className="absolute bottom-[34%] left-1/2 z-10 -translate-x-1/2 rounded-md bg-black px-2.5 py-1 text-[12px] font-medium text-white">
-                ML-DSA
-              </span>
-            </div>
-          </article>
 
-          <article id="developers" className="flex flex-col overflow-hidden rounded-[28px] bg-white px-6 pt-6">
-            <h3 className="text-[14px] font-semibold tracking-[-0.01em]">
-              One signed batch <span className="text-[#c8c8c8]">›</span>
-            </h3>
-            <p className="mt-2 max-w-[36ch] text-[13px] leading-[1.45] text-[#8d8d8d]">
-              The signature covers the chain, the account, the nonce, the deadline, and the exact steps. A replay is rejected.
-            </p>
-            <div className="relative mt-3 h-[300px]">
-              <div className="sheet-float absolute top-4 right-8 left-10 flex h-12 items-center rounded-2xl border border-[#f3f3f3] bg-[#fafafa] px-5 text-[11px] font-medium tracking-[0.18em] text-[#d0d0d0]">
-                NONCE
-              </div>
-              <div className="sheet-float absolute top-[58px] right-5 left-6 flex h-[52px] items-center rounded-2xl border border-[#eee] bg-[#fcfcfc] px-5 text-[11px] font-medium tracking-[0.18em] text-[#bdbdbd] [animation-delay:0.4s]">
-                DEADLINE
-              </div>
-              <div className="sheet-float absolute top-[104px] right-1 left-1 flex h-14 items-center rounded-2xl border border-[#ececec] bg-white px-5 text-[12px] font-medium tracking-[0.18em] text-[#a3a3a3] shadow-[0_10px_24px_rgba(0,0,0,0.05)] [animation-delay:0.8s]">
-                STEPS
-              </div>
-              <svg viewBox="0 0 320 120" className="absolute right-3 bottom-3 left-3 h-[108px] w-[calc(100%-24px)]" aria-hidden="true">
-                <path className="sig-draw" d="M16 96 C 70 96, 120 64, 168 46 S 250 18, 292 16" fill="none" stroke="#111" strokeWidth="1.6" />
-                <circle cx="292" cy="16" r="3.4" fill="#111" />
-                <text x="214" y="14" fill="#111" fontSize="13" fontFamily="inherit">
-                  ML-DSA
-                </text>
-              </svg>
-            </div>
-          </article>
+      <main className="mx-auto max-w-[1280px] px-5 pt-8 sm:px-6">
+        <StepDeck
+          title={
+            <h2 className="text-[34px] leading-[1.02] tracking-[-0.04em] sm:text-[52px]">
+              A little more
+              <br />
+              from every move.
+            </h2>
+          }
+        >
+          <Step n="01" title="Every Hyperliquid market." body="Live prices, order books and charts for every perp Hyperliquid lists, straight from Hyperliquid itself.">
+            <PhoneCard image="/screens/trade.jpg" alt="The Drade trade screen on a phone, showing the BTC/USD chart and order book" />
+          </Step>
 
-          <article id="chains" className="flex flex-col overflow-hidden rounded-[28px] bg-white px-6 pt-6">
-            <h3 className="text-[14px] font-semibold tracking-[-0.01em]">
-              Calls inside the batch <span className="text-[#c8c8c8]">›</span>
-            </h3>
-            <p className="mt-2 max-w-[38ch] text-[13px] leading-[1.45] text-[#8d8d8d]">
-              A swap or a bridge through Relay. The approval is cleared before the batch ends.
-            </p>
-            <div className="relative mt-3 h-[300px]">
-              <div className="absolute top-1/2 left-1/2 h-[230px] w-[230px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#eee]" />
-              <span className="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-white">
-                KETRA
-              </span>
-              <div className="orbit-spin absolute top-1/2 left-1/2 h-0 w-0">
-                {marks.map((mark, index) => (
-                  <span
-                    key={mark.name}
-                    className="absolute"
-                    style={{ transform: `rotate(${index * 72}deg) translateY(-112px)` }}
-                  >
-                    <span className="absolute -translate-x-1/2 -translate-y-1/2">
-                      <span className="orbit-spin-reverse flex h-9 w-9 items-center justify-center rounded-full border border-[#eee] bg-white">
-                        <img src={mark.src} alt="" className="h-4 w-auto brightness-0" />
+          <Step n="02" title="Size it before you sign it." body="Pick your leverage and amount, see the liquidation price, then place it. Hyperliquid's limits are checked first.">
+            <PhoneCard lift={26} image="/screens/order.jpg" alt="The Drade order sheet on a phone: a 10x BTC long for $1,000" />
+          </Step>
+
+          <Step n="03" title="One signature, one quantum key." body="Your wallet signs once and an ML-DSA-44 key is derived from it. No password, no backup phrase.">
+            <PhoneCard>
+              <AppBar right={<span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-black">0x7c92…0714</span>} />
+              <div className="px-3.5 pt-5 text-white">
+                <div className="flex items-center gap-3">
+                  <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#3a3a3a] to-[#111] text-[14px] font-semibold">
+                    7c
+                    <span className="absolute -right-1 -bottom-1 rounded-full bg-white px-1.5 py-0.5 text-[9px] font-bold text-black">PQ</span>
+                  </span>
+                  <div>
+                    <p className="text-[15px] font-semibold">Quantum key</p>
+                    <p className="text-[11px]" style={{ color: screen.muted }}>Created from your wallet</p>
+                  </div>
+                </div>
+                <div className="mt-5 space-y-2">
+                  {[
+                    ["Connect wallet", "0x7c92…0714"],
+                    ["Derive quantum key", "ML-DSA-44"],
+                    ["Link wallet", "Signed"],
+                    ["Register", "Done"],
+                  ].map(([label, value]) => (
+                    <div key={label} className="flex items-center justify-between rounded-xl px-3 py-2.5 text-[11px]" style={{ background: screen.panel }}>
+                      <span className="flex items-center gap-2.5">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-black" style={{ background: screen.up }}>✓</span>
+                        {label}
                       </span>
+                      <span className="font-mono text-[9px]" style={{ color: screen.muted }}>{value}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-3 rounded-xl p-3 text-[11px] leading-5" style={{ background: screen.panel, color: screen.muted }}>
+                  <p className="font-mono text-[10px] tracking-[0.12em] text-white/70">PUBLIC KEY · 1,312 BYTES</p>
+                  <p className="mt-2 font-mono text-[9px] leading-[14px] break-all">
+                    9f3c1a7be04d52c8a61e93f07bd24a6c15e8f93d70a2b4c6e1f08d5a3c79b2e4d6f1a08c3e5b7d92f4a6c81e0b3d5f7a9c2e4b6d8f0a1c3e5b7d9f2a4c6e8b0d…
+                  </p>
+                </div>
+                <div className="mt-4 flex h-10 items-center justify-center rounded-xl bg-white text-[13px] font-semibold text-black">Start trading</div>
+              </div>
+            </PhoneCard>
+          </Step>
+
+          <Step n="04" title="Fund with HYPE in seconds." body="Pay HYPE on HyperEVM from your own wallet. Relay swaps it and it lands as USDC margin on Hyperliquid.">
+            <PhoneCard lift={42}>
+              <img src="/screens/trade.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-top" />
+              <div className="absolute inset-0 bg-black/65" />
+              <div className="absolute inset-x-0 bottom-0 rounded-t-[22px] border-t px-4 pt-4 pb-5 text-white" style={{ background: screen.panel, borderColor: screen.line }}>
+                <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/20" />
+                <div className="flex items-center justify-between">
+                  <p className="text-[15px] font-semibold">Fund with HYPE</p>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md text-[11px]" style={{ background: screen.raised, color: screen.muted }}>✕</span>
+                </div>
+                <div className="mt-3 rounded-xl px-3 py-2.5" style={{ background: screen.raised }}>
+                  <p className="text-[10px]" style={{ color: screen.muted }}>USDC to land on Hyperliquid</p>
+                  <div className="mt-0.5 flex items-center justify-between">
+                    <span className="text-[22px] font-semibold tabular-nums">50.00</span>
+                    <span className="flex items-center gap-1.5 text-[11px] font-medium">
+                      <img src="/logos/usdc.svg" alt="" className="h-4 w-4 invert" />
+                      USDC
                     </span>
+                  </div>
+                </div>
+                <div className="mt-2 flex items-center justify-between rounded-xl px-3 py-2.5 text-[11px]" style={{ background: screen.raised }}>
+                  <span style={{ color: screen.muted }}>You pay</span>
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <img src="/logos/hype.svg" alt="" className="h-4 w-4" />
+                    HYPE on HyperEVM
+                  </span>
+                </div>
+                <div className="mt-3 space-y-2.5 text-[11px]">
+                  {["Send HYPE from your wallet", "Relay swaps HYPE to USDC", "USDC lands on Hyperliquid"].map((step, index) => (
+                    <div key={step} className="flex items-center gap-2.5" style={{ color: index < 2 ? "#fff" : screen.muted }}>
+                      <span
+                        className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full text-[9px] font-bold"
+                        style={{ background: index < 2 ? screen.up : screen.raised, color: index < 2 ? "#000" : "#fff" }}
+                      >
+                        {index < 2 ? "✓" : index + 1}
+                      </span>
+                      <span className="flex-1">{step}</span>
+                      <span style={{ color: screen.muted }}>{index < 2 ? "Done" : "…"}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-4 flex h-10 items-center justify-center rounded-xl bg-white text-[13px] font-semibold text-black">Waiting for Hyperliquid</div>
+              </div>
+            </PhoneCard>
+          </Step>
+        </StepDeck>
+
+        <section className="mt-16">
+          <ScrollCards title={<h2 className="text-center text-[40px] leading-[1.02] tracking-[-0.045em] sm:text-[64px]">Built for everyone.</h2>}>
+            <div className="audience group relative block h-full overflow-hidden rounded-[24px] bg-black sm:rounded-[32px]">
+              {/* Out-of-focus candles floating in the dark. */}
+              <div className="candles absolute inset-0" aria-hidden="true">
+                {[
+                  [18, 62, 18, 6, 1],
+                  [27, 50, 24, 8, 0],
+                  [36, 30, 14, 2, 0],
+                  [47, 44, 22, 5, 0],
+                  [58, 58, 30, 9, 1],
+                  [70, 48, 20, 4, 0],
+                  [80, 68, 16, 7, 1],
+                  [10, 76, 22, 10, 1],
+                ].map(([left, top, height, blur, bright]) => (
+                  <span
+                    key={`${left}-${top}`}
+                    className="absolute w-[4.5%] rounded-[3px]"
+                    style={{
+                      left: `${left}%`,
+                      top: `${top}%`,
+                      height: `${height}%`,
+                      filter: `blur(${blur}px)`,
+                      background: bright ? "linear-gradient(180deg,#f2f2f2,#9a9a9a)" : "linear-gradient(180deg,#5c5c5c,#1c1c1c)",
+                      boxShadow: bright ? "0 0 40px rgba(255,255,255,0.35)" : "none",
+                    }}
+                  >
+                    <span className="absolute -top-[30%] left-1/2 h-[160%] w-px -translate-x-1/2 bg-current opacity-40" style={{ color: bright ? "#ddd" : "#666" }} />
                   </span>
                 ))}
               </div>
+              <div className="absolute inset-0 bg-gradient-to-b from-black via-black/30 to-black/70" />
+              <p className="relative max-w-[20ch] p-6 text-[24px] leading-[1.12] tracking-[-0.03em] text-white/60 sm:p-10 sm:text-[36px] lg:text-[44px]">
+                <span className="font-medium text-white">For traders.</span> Long or short every Hyperliquid perp from your own wallet, in seconds.
+              </p>
             </div>
-          </article>
+
+            <div className="audience group relative block h-full overflow-hidden rounded-[24px] bg-[#1b1b1b] sm:rounded-[32px]">
+              {/* Light falling through a steel frame, and Drade on a phone. */}
+              <div className="girders absolute inset-0" aria-hidden="true" />
+              <div
+                className="absolute top-[46%] left-[8%] w-[110%] overflow-hidden sm:top-[18%] sm:right-[-4%] sm:left-auto sm:w-[56%] rounded-[10px] border border-white/10 bg-[#0c0c0c]/95 shadow-[0_30px_80px_rgba(0,0,0,0.7)] sm:rounded-[16px]"
+                aria-hidden="true"
+              >
+                <div className="flex items-center gap-1 border-b border-white/[0.07] px-2.5 py-2 sm:gap-1.5 sm:px-4 sm:py-3">
+                  <span className="h-1.5 w-1.5 rounded-full bg-white/20 sm:h-2.5 sm:w-2.5" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-white/20 sm:h-2.5 sm:w-2.5" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-white/20 sm:h-2.5 sm:w-2.5" />
+                  <span className="ml-2 font-mono text-[7px] text-white/40 sm:ml-3 sm:text-[12px]">trade.ts</span>
+                </div>
+                <pre className="px-2.5 py-2.5 font-mono text-[6.5px] leading-[1.7] text-white/45 sm:px-5 sm:py-4 sm:text-[12px] lg:text-[13.5px]">
+                  <span className="text-white/25">{"// one seed, two keys"}</span>
+                  {"\n"}
+                  <span className="text-white">const</span> agent = <span className="text-white">agentFromSeed</span>(seed);
+                  {"\n"}
+                  <span className="text-white">const</span> id = <span className="text-white">mlDsa44</span>(seed);
+                  {"\n\n"}
+                  <span className="text-white">await</span> <span className="text-white">placeOrder</span>({"{"}
+                  {"\n"}
+                  {"  "}market: <span className="text-white/80">&quot;BTC&quot;</span>,
+                  {"\n"}
+                  {"  "}side: <span className="text-white/80">&quot;buy&quot;</span>,
+                  {"\n"}
+                  {"  "}size: <span className="text-white/80">0.01</span>,
+                  {"\n"}
+                  {"}"});
+                </pre>
+              </div>
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/30" />
+              <p className="relative max-w-[20ch] p-6 text-[24px] leading-[1.12] tracking-[-0.03em] text-white/60 sm:p-10 sm:text-[36px] lg:text-[44px]">
+                <span className="font-medium text-white">For builders.</span> Open-source key derivation and Hyperliquid signing you can read and reuse.
+              </p>
+            </div>
+            <div className="audience group relative block h-full overflow-hidden rounded-[24px] bg-black sm:rounded-[32px]">
+              {/* A quantum public key, too long to read, fading into the dark. */}
+              <div className="key-wall absolute inset-0 font-mono text-[11px] leading-[1.9] tracking-[0.18em] break-all text-white/25 sm:text-[14px]" aria-hidden="true">
+                {KEY_HEX}
+              </div>
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black via-black/40 to-black/80" />
+              <span className="absolute right-6 bottom-6 rounded-full border border-white/15 bg-white/5 px-4 py-2 font-mono text-[11px] text-white/70 backdrop-blur sm:right-10 sm:bottom-10 sm:text-[13px]">
+                ML-DSA-44 · 1,312 bytes
+              </span>
+              <p className="relative max-w-[20ch] p-6 text-[24px] leading-[1.12] tracking-[-0.03em] text-white/60 sm:p-10 sm:text-[36px] lg:text-[44px]">
+                <span className="font-medium text-white">For the long run.</span> Your Drade identity is a post-quantum key, built to outlast the computers that break today&apos;s.
+              </p>
+            </div>
+          </ScrollCards>
+        </section>
+
+      </main>
+
+      <section className="mx-auto max-w-[1280px] px-5 pt-20 pb-24 sm:px-8 sm:pt-28 sm:pb-32">
+        <div>
+          {FAQ.map(([question, answer], index) => (
+            <details key={question} className="faq group border-t border-black/10 last:border-b">
+              <summary className="flex cursor-pointer list-none items-center gap-4 py-5 sm:gap-7 sm:py-7">
+                <span className="w-7 flex-none pt-0.5 text-[12px] text-black/35 tabular-nums sm:w-10 sm:text-[13px]">{String(index + 1).padStart(2, "0")}</span>
+                <span className="font-display flex-1 text-[19px] leading-[1.12] font-light tracking-[-0.03em] sm:text-[31px] lg:text-[39px]">{question}</span>
+                <span
+                  className="relative flex h-8 w-8 flex-none items-center justify-center rounded-full border border-black/15 transition-colors duration-300 group-open:border-black group-open:bg-black group-open:text-white sm:h-10 sm:w-10"
+                  aria-hidden="true"
+                >
+                  <span className="relative h-3 w-3 transition-transform duration-300 group-open:rotate-45 sm:h-3.5 sm:w-3.5">
+                    <span className="absolute top-1/2 left-0 h-[1.5px] w-full -translate-y-1/2 bg-current" />
+                    <span className="absolute top-0 left-1/2 h-full w-[1.5px] -translate-x-1/2 bg-current" />
+                  </span>
+                </span>
+              </summary>
+              <p className="max-w-[60ch] pb-7 pl-11 text-[15px] leading-[1.6] text-black/55 sm:pb-9 sm:pl-[68px] sm:text-[17px]">{answer}</p>
+            </details>
+          ))}
         </div>
       </section>
 
-      <Ledger />
-      <Research />
-
-      <section id="scale" className="relative z-10 scroll-mt-24 px-5 py-16 sm:px-8">
-        <div className="mx-auto grid max-w-[1180px] items-stretch gap-4 lg:grid-cols-3">
-          <article
-            className="flex min-h-[520px] flex-col rounded-[28px] bg-[#161616] p-6 text-white"
-            style={{ backgroundImage: "radial-gradient(rgba(255,255,255,0.16) 1px, transparent 1px)", backgroundSize: "16px 16px" }}
-          >
-            <p className="text-[11px] font-medium tracking-[0.14em] uppercase">All crypto</p>
-            <p className="mt-6 text-[42px] leading-none font-medium tracking-[-0.04em]">$2.76 trillion</p>
-            <p className="mt-4 max-w-[28ch] text-[14px] leading-6 text-white/80">
-              These assets still move with ordinary chain signatures.
-            </p>
-            <svg viewBox="0 0 320 168" className="mt-auto h-[168px] w-full" role="img" aria-label="Share of crypto market cap">
-              <line x1="28" y1="18" x2="308" y2="18" stroke="rgba(255,255,255,0.12)" />
-              <line x1="28" y1="68" x2="308" y2="68" stroke="rgba(255,255,255,0.12)" />
-              <line x1="28" y1="118" x2="308" y2="118" stroke="rgba(255,255,255,0.28)" />
-              <text x="0" y="22" fill="rgba(255,255,255,0.45)" fontSize="10">60%</text>
-              <text x="0" y="72" fill="rgba(255,255,255,0.45)" fontSize="10">30%</text>
-              <text x="4" y="122" fill="rgba(255,255,255,0.45)" fontSize="10">0</text>
-              {[
-                [59, "59", "BTC", 58],
-                [11, "11", "ETH", 112],
-                [7, "7", "USDT", 166],
-                [3, "3", "USDC", 220],
-                [20, "20", "Other", 274],
-              ].map(([value, label, name, x]) => {
-                const h = (Number(value) / 60) * 100;
-                return (
-                  <g key={name}>
-                    <rect x={Number(x) - 14} y={118 - h} width="28" height={h} rx="3" fill="#f4f4f4" />
-                    <text x={x} y={112 - h} textAnchor="middle" fill="#fff" fontSize="10">{label}</text>
-                    <text x={x} y="140" textAnchor="middle" fill="rgba(255,255,255,0.55)" fontSize="10">{name}</text>
-                  </g>
-                );
-              })}
-            </svg>
-          </article>
-
-          <article
-            className="flex min-h-[520px] flex-col rounded-[28px] bg-white p-6 text-[#111]"
-            style={{ backgroundImage: "radial-gradient(rgba(0,0,0,0.08) 1px, transparent 1px)", backgroundSize: "16px 16px" }}
-          >
-            <p className="text-[11px] font-medium tracking-[0.14em] uppercase">Perp volume · 30 days</p>
-            <p className="mt-6 text-[42px] leading-none font-medium tracking-[-0.04em]">$190 billion</p>
-            <p className="mt-3 max-w-[26ch] text-[13px] leading-snug text-[#7a7a7a]">Traded on Hyperliquid perps, where Ketra orders settle.</p>
-            <svg viewBox="0 0 320 168" className="mt-auto h-[168px] w-full" role="img" aria-label="Daily Hyperliquid perp volume from October 29 to November 30, 2026">
-              <line x1="36" y1="24" x2="308" y2="24" stroke="#ececec" />
-              <line x1="36" y1="62" x2="308" y2="62" stroke="#ececec" />
-              <line x1="36" y1="100" x2="308" y2="100" stroke="#dedede" />
-              <text x="0" y="28" fill="#9a9a9a" fontSize="10">$14B</text>
-              <text x="0" y="66" fill="#9a9a9a" fontSize="10">$7B</text>
-              <text x="8" y="104" fill="#9a9a9a" fontSize="10">0</text>
-              {PERP_VOLUME.map((billions, day) => {
-                const height = (billions / 14) * 76;
-                const last = day === PERP_VOLUME.length - 1;
-                return <rect key={day} x={37 + day * 8.24} y={100 - height} width="5.6" height={height} rx="1.2" fill="#111" opacity={last ? 1 : 0.72} />;
-              })}
-              {[
-                [0, "Oct 29"],
-                [7, "Nov 5"],
-                [14, "Nov 12"],
-                [21, "Nov 19"],
-              ].map(([day, name]) => (
-                <text key={name} x={39.8 + Number(day) * 8.24} y="124" textAnchor="middle" fill="#8a8a8a" fontSize="10">{name}</text>
-              ))}
-              <rect x="276" y="112" width="44" height="18" rx="4" fill="#111" />
-              <text x="298" y="125" textAnchor="middle" fill="#fff" fontSize="10">Nov 30</text>
-              <text x="308" y="164" textAnchor="end" fill="#b0b0b0" fontSize="9">Source: Hyperliquid, daily perp volume</text>
-            </svg>
-          </article>
-
-          <article
-            className="flex min-h-[520px] flex-col rounded-[28px] bg-[#e4e4e4] p-6 text-[#111]"
-            style={{ backgroundImage: "radial-gradient(rgba(0,0,0,0.1) 1px, transparent 1px)", backgroundSize: "16px 16px" }}
-          >
-            <p className="text-[11px] font-medium tracking-[0.14em] uppercase">Stablecoins</p>
-            <p className="mt-6 text-[42px] leading-none font-medium tracking-[-0.04em]">$303 billion</p>
-            <svg viewBox="0 0 320 168" className="mt-auto h-[168px] w-full" role="img" aria-label="Stablecoin supply split">
-              <text x="8" y="36" fill="#6d6d6d" fontSize="10">0</text>
-              <text x="292" y="36" fill="#6d6d6d" fontSize="10">100%</text>
-              <line x1="8" y1="44" x2="312" y2="44" stroke="#c8c8c8" />
-              <rect x="8" y="58" width="186" height="36" rx="4" fill="#111" />
-              <rect x="194" y="58" width="73" height="36" fill="#6a6a6a" />
-              <rect x="267" y="58" width="45" height="36" rx="4" fill="#f7f7f7" />
-              <text x="101" y="80" textAnchor="middle" fill="#fff" fontSize="12">61%</text>
-              <rect x="8" y="116" width="8" height="8" rx="2" fill="#111" />
-              <text x="22" y="124" fill="#111" fontSize="12">USDT 61%</text>
-              <rect x="108" y="116" width="8" height="8" rx="2" fill="#6a6a6a" />
-              <text x="122" y="124" fill="#111" fontSize="12">USDC 24%</text>
-              <rect x="214" y="116" width="8" height="8" rx="2" fill="#f7f7f7" stroke="#c8c8c8" />
-              <text x="228" y="124" fill="#6d6d6d" fontSize="12">Other 15%</text>
-            </svg>
-          </article>
-        </div>
-      </section>
-
-      <section id="basics" className="relative z-10 mx-auto max-w-[1180px] scroll-mt-24 px-5 pt-4 pb-28 sm:px-8">
-        <p className="text-[11px] font-medium tracking-[0.14em] text-[#a3a3a3] uppercase">The spend</p>
-        <h2 className="mt-4 max-w-[14ch] text-[26px] leading-[0.95] font-medium tracking-[-0.04em] text-black sm:text-[32px]">
-          The signature moves the assets
-        </h2>
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
-          <article>
-            <div className="relative h-[210px] overflow-hidden rounded-[22px] sm:h-[230px]">
-              <img src="/guides/signature.jpg" alt="Pale horizontal streaks of light" className="h-full w-full object-cover" />
-              <span className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#d9d9d9]/90 text-[#333]">
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                  <circle cx="6" cy="6" r="4.2" stroke="currentColor" strokeWidth="1.4" />
-                  <path d="M9.2 9.2 L12 12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                </svg>
-              </span>
-            </div>
-            <h3 className="mt-4 text-[14px] leading-snug font-semibold tracking-[-0.02em]">What the signature covers</h3>
-            <p className="mt-2 text-[13px] leading-5 text-[#8a8a8a]">
-              The owner signs the chain, the account, the nonce, the deadline, and every step. Change one of those and the old signature fails.
-            </p>
-            <p className="mt-4 text-[11px] font-medium tracking-[0.14em] text-[#b0b0b0] uppercase">Signature</p>
-          </article>
-          <article>
-            <div className="relative h-[210px] overflow-hidden rounded-[22px] sm:h-[230px]">
-              <img src="/guides/payer.jpg" alt="Dark blue streaks of light" className="h-full w-full object-cover" />
-              <span className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#d9d9d9]/90 text-[#333]">
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                  <path d="M7 2 V12 M2 7 H12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                </svg>
-              </span>
-            </div>
-            <h3 className="mt-4 text-[14px] leading-snug font-semibold tracking-[-0.02em]">The gas key is not the owner</h3>
-            <p className="mt-2 text-[13px] leading-5 text-[#8a8a8a]">
-              Anyone can submit a batch the owner already signed. Paying the fee gets it included. It does not move the assets.
-            </p>
-            <p className="mt-4 text-[11px] font-medium tracking-[0.14em] text-[#b0b0b0] uppercase">Two keys</p>
-          </article>
-          <article>
-            <div className="relative h-[210px] overflow-hidden rounded-[22px] sm:h-[230px]">
-              <img src="/guides/batch.jpg" alt="Green and gold light streaking past trees" className="h-full w-full object-cover" />
-              <span className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#d9d9d9]/90 text-[#333]">
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                  <circle cx="7" cy="7" r="5" stroke="currentColor" strokeWidth="1.4" />
-                  <path d="M7 4.2 V7.2 L9 8.6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </span>
-            </div>
-            <h3 className="mt-4 text-[14px] leading-snug font-semibold tracking-[-0.02em]">One batch, then the allowance is gone</h3>
-            <p className="mt-2 text-[13px] leading-5 text-[#8a8a8a]">
-              A swap or a bridge out. The token approval opened for that call is set back to zero before the batch ends.
-            </p>
-            <p className="mt-4 text-[11px] font-medium tracking-[0.14em] text-[#b0b0b0] uppercase">Batch</p>
-          </article>
-        </div>
-      </section>
-
-      <footer id="contact" className="relative z-10 mx-auto max-w-[1180px] px-5 pt-4 pb-10 sm:px-8">
-        <div className="flex items-center justify-between gap-6 rounded-[28px] bg-white px-6 py-6 sm:px-12 sm:py-10">
-          <span className="flex items-center gap-2 text-[15px] font-bold tracking-[-0.04em] italic">
-            <img src="/ketra.svg" alt="" className="h-7 w-7" />
-            KETRA
-          </span>
+      <footer className="border-t border-black/[0.08]">
+        <div className="mx-auto flex max-w-[1280px] flex-col gap-5 px-5 py-8 text-[14px] sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:text-[15px]">
+          <p className="text-black/55">© 2026 Drade.</p>
+          <nav className="flex gap-7">
+            <a href={APP} className="hover:text-black/60">Launch app</a>
+            <a href="/get-started" className="hover:text-black/60">Get started</a>
+            <a href="/privacy" className="hover:text-black/60">Privacy</a>
+          </nav>
         </div>
       </footer>
     </div>
   );
 }
-

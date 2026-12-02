@@ -10,29 +10,8 @@ export const MAX_EXPIRY_MS = 120_000;
 
 export type Side = "buy" | "sell";
 
-export type Action =
-  | { type: "register" }
-  | {
-      type: "order";
-      market: string;
-      side: Side;
-      kind: "market" | "limit";
-      /** Base-asset size as a decimal string. */
-      size: string;
-      /** Limit price as a decimal string; omitted for market orders. */
-      price?: string;
-      leverage: number;
-      reduceOnly: boolean;
-      tp?: string;
-      sl?: string;
-    }
-  /** Cancel a resting Hyperliquid order (orderId is Hyperliquid's oid). */
-  | { type: "cancel"; orderId: string; market?: string }
-  | { type: "close"; market: string }
-  /** Ask for a trading agent; the trader's own wallet then approves it on Hyperliquid. */
-  | { type: "agent" }
-  | { type: "faucet" }
-  | { type: "transfer"; to: string; amount: string };
+/** The only ML-DSA-44 signed request left: registering a key. Orders go from the browser to Hyperliquid. */
+export type Action = { type: "register" };
 
 export type Envelope = {
   trader: string;

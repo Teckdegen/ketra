@@ -54,7 +54,7 @@ export async function fundQuote(input: { owner: string; usdc: number }): Promise
   const txs: FundTx[] = [];
   let requestId: string | null = null;
   for (const step of body.steps) {
-    if (step.kind !== "transaction") throw new Error("This Relay route needs a signature step Ketra does not support.");
+    if (step.kind !== "transaction") throw new Error("This Relay route needs a signature step Drade does not support.");
     requestId ??= step.requestId ?? null;
     for (const item of step.items ?? []) {
       const tx = item.data;

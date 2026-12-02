@@ -11,7 +11,7 @@ const sans = Instrument_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Ketra",
+  title: "Drade",
   description: "The account holds the assets. An ML-DSA-44 signature moves them.",
 };
 

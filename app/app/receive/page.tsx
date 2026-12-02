@@ -99,7 +99,7 @@ export default function Receive() {
     if (!address) return;
     try {
       if (navigator.share) {
-        await navigator.share({ title: "Ketra", text: address });
+        await navigator.share({ title: "Drade", text: address });
         return;
       }
       await copy();

@@ -1,6 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- Favicon: the Ketra arrow, flipped upside down, white and grey on a black tile. -->
-  <rect width="1024" height="1024" rx="220" fill="#000"/>
-  <path d="M267 485 L758 758 L489 491 Z" fill="#fff"/>
-  <path d="M489 491 L758 758 L484 265 Z" fill="#9b9b9b"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="247 245 531 533">
+  <!-- Favicon: the arrow mark with no background, dark on light browser chrome and white on dark. -->
+  <style>
+    .face { fill: #111; }
+    .fold { fill: #8a8a8a; }
+    @media (prefers-color-scheme: dark) { .face { fill: #fff; } .fold { fill: #9b9b9b; } }
+  </style>
+  <path class="face" d="M267 485 L758 758 L489 491 Z"/>
+  <path class="fold" d="M489 491 L758 758 L484 265 Z"/>
 </svg>

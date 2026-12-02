@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { activeKeys, activeTrader, registerSeed, usePoll, type AccountView, type Market, type Timeframe } from "@/lib/perps/client";
 import { readWallets, resetDevice } from "@/lib/wallets";
 import { connectWallet, ownerOf } from "@/lib/perps/connect";
+import { activeAgent } from "@/lib/perps/trade";
 import { useWallet } from "@/lib/perps/wallet-modal";
 import { BrandMark } from "../icons";
 import { OrderBook } from "./book";
@@ -133,7 +134,9 @@ export function TradeScreen() {
   }, [notice]);
 
   const marketsPoll = usePoll<{ markets: Market[] }>("/api/perps/markets", 3000);
-  const accountPoll = usePoll<AccountView>(trader ? `/api/perps/account?trader=${trader}` : null, 2000);
+  // This browser's Hyperliquid trading key, derived from the wallet seed; the server checks it is approved.
+  const agent = useMemo(() => (trader ? (activeAgent()?.address.toLowerCase() ?? "") : ""), [trader]);
+  const accountPoll = usePoll<AccountView>(trader ? `/api/perps/account?trader=${trader}&agent=${agent}` : null, 2000);
   const missing = /Register first/.test(accountPoll.error);
   const [registering, setRegistering] = useState(false);
   // A wallet made before the perps engine existed has no trader yet: register its ML-DSA-44 key once.
@@ -216,12 +219,12 @@ export function TradeScreen() {
   return (
     <div data-mode={mode} className="trade-root flex min-h-screen flex-col overflow-x-clip" style={{ background: theme.page, color: theme.text }}>
       <header className="flex h-14 shrink-0 items-center gap-3 border-b px-3 whitespace-nowrap sm:gap-6 sm:px-4" style={{ borderColor: theme.line, background: theme.panel }}>
-        <Link href="/" aria-label="Ketra" className="flex shrink-0 items-center">
+        <Link href="/" aria-label="Drade" className="flex shrink-0 items-center">
           <BrandMark className="h-7 w-7" />
         </Link>
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
           <span className="hidden text-[12px] md:inline" style={{ color: theme.muted }}>
-            Orders signed with <span style={{ color: theme.text }}>ML-DSA-44</span>
+            Quantum ID <span style={{ color: theme.text }}>ML-DSA-44</span>
           </span>
           <Profile
             trader={trader}

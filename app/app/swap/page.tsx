@@ -184,7 +184,7 @@ export default function Swap() {
             {quote?.version ? (
               <p className="mt-3 text-right text-[12px] text-[#8a8a8a]">
                 {quote.version === "wrap"
-                  ? `${routes.wrap} · 1:1 · no Ketra fee`
+                  ? `${routes.wrap} · 1:1 · no Drade fee`
                   : `${routes[quote.version]} · quoted after a 0.5% fee in ${payToken.symbol}`}
               </p>
             ) : null}

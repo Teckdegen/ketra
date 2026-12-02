@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { signAndSend, type AccountView, type Market } from "@/lib/perps/client";
+import type { AccountView, Market } from "@/lib/perps/client";
 import { decimalsOf, price, theme, usd } from "./format";
 import { LeverageControl } from "./leverage";
-import { connectWallet, enableTrading } from "@/lib/perps/connect";
+import { connectWallet } from "@/lib/perps/connect";
+import { enableTrading, placeOrder } from "@/lib/perps/trade";
 
 export type Notice = { tone: "ok" | "error"; text: string; detail?: string };
 
@@ -87,23 +88,22 @@ export function OrderPanel({
     await place();
   }
 
-  /** Sign the order with ML-DSA-44 and send it. */
+  /** Sign the order with this device's trading key and send it straight to Hyperliquid. */
   async function place() {
     const step = market.stepSize || 1e-8;
     const sized = Math.floor(baseSize / step + 1e-9) * step;
-    setBusy("Signing with ML-DSA-44");
+    setBusy("Placing on Hyperliquid");
     try {
-      const result = await signAndSend<{ filled?: boolean }>({
-        type: "order",
-        market: market.name,
+      const result = await placeOrder({
+        market,
         side,
         kind,
-        size: sized.toFixed(Math.min(10, decimalsOf(step))),
-        price: kind === "limit" ? limit : undefined,
+        size: sized,
+        price: kind === "limit" ? Number(limit) : undefined,
         leverage,
         reduceOnly,
-        tp: triggers && tp ? tp : undefined,
-        sl: triggers && sl ? sl : undefined,
+        tp: triggers && tp ? Number(tp) : undefined,
+        sl: triggers && sl ? Number(sl) : undefined,
       });
       onNotice({
         tone: "ok",
@@ -111,7 +111,7 @@ export function OrderPanel({
           kind === "market" || result.filled
             ? `${side === "buy" ? "Long" : "Short"} ${market.base} filled`
             : `Limit ${side === "buy" ? "buy" : "sell"} placed at ${limit}`,
-        detail: `Signed with ML-DSA-44 · ${result.signatureBytes.toLocaleString()}-byte signature · ${result.signMs.toFixed(0)} ms`,
+        detail: result.orderId != null ? `Hyperliquid order #${result.orderId}` : undefined,
       });
       setAmount("");
       onDone();
@@ -168,8 +168,8 @@ export function OrderPanel({
   async function enable(owner: string, thenPlace: boolean) {
     setBusy("Approve in your wallet");
     try {
-      await enableTrading(account!.trader, owner);
-      onNotice({ tone: "ok", text: "Trading enabled on Hyperliquid", detail: "Every order is still signed with your ML-DSA-44 key first." });
+      await enableTrading(owner);
+      onNotice({ tone: "ok", text: "Trading enabled on Hyperliquid", detail: "Orders are signed in this browser. The trading key can never withdraw." });
       onDone();
       if (thenPlace) await place();
     } catch (error) {

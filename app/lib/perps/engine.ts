@@ -1,36 +1,21 @@
-import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
-import { getAddress, verifyMessage, verifyTypedData } from "ethers";
-import { newAgent, openAgent, type SealedAgent } from "./agents";
-import {
-  approveAgentTypedData,
-  cancelAction,
-  exchangeError,
-  filled,
-  HL_CHAIN,
-  leverageAction,
-  orderAction,
-  orderId,
-  roundSize,
-  sendL1,
-  submitApproveAgent,
-} from "./hl-exchange";
-import { info, market, markets, type Market } from "./hyperliquid";
-import { fromHex, linkMessage, MAX_EXPIRY_MS, messageBytes, traderId, type Action, type Envelope, type Side } from "./message";
+import { getAddress, verifyMessage } from "ethers";
+import { HL_CHAIN } from "./hl-exchange";
+import { info, markets, type Market } from "./hyperliquid";
+import { fromHex, linkMessage, MAX_EXPIRY_MS, messageBytes, traderId, type Envelope, type Side } from "./message";
 
 /**
  * Ketra quantum perps on Hyperliquid mainnet.
  *
- * Every request that touches a trader's account is an envelope signed with that trader's ML-DSA-44 key and checked
- * here first (signature, single-use nonce, expiry). Only then does Ketra sign the matching Hyperliquid action with
- * the trader's agent key, which the trader's own wallet approved once on Hyperliquid. Agents can trade but cannot
- * withdraw or transfer. Balances, positions, orders and fills are read live from Hyperliquid for the trader's wallet.
+ * A trader registers an ML-DSA-44 key (checked here: signature, single-use nonce, expiry) and links the normal
+ * wallet that is their Hyperliquid account. Ketra's server holds no trading keys: the browser derives its own
+ * Hyperliquid agent key from the wallet seed and sends orders straight to Hyperliquid (lib/perps/trade.ts).
+ * Balances, positions, orders and fills are read live from Hyperliquid for the trader's wallet.
  */
 
 const STORE = process.env.KETRA_PERPS_STORE || path.join(process.cwd(), ".data", "perps-mainnet.json");
-const AGENT_NAME = "ketra";
 
 type Trader = {
   id: string;
@@ -39,9 +24,6 @@ type Trader = {
   owner?: string;
   nonce: number;
   createdAt: number;
-  agent?: SealedAgent;
-  /** sha256 of the ML-DSA-44 signature behind each Hyperliquid order id, to show on fills. */
-  signed?: Record<string, string>;
 };
 
 type Store = { traders: Record<string, Trader> };
@@ -93,8 +75,6 @@ export class PerpsError extends Error {
   }
 }
 
-const digest = (signature: string) => createHash("sha256").update(fromHex(signature)).digest("hex");
-
 function verify(envelope: Envelope, signatureHex: string, publicKeyHex: string) {
   if (!/^(0x)?[0-9a-fA-F]+$/.test(signatureHex) || signatureHex.replace(/^0x/, "").length !== 2420 * 2) {
     throw new PerpsError("That is not an ML-DSA-44 signature.", 401);
@@ -142,160 +122,13 @@ export function register(input: { publicKey: string; envelope: Envelope; signatu
     const owner = linkedOwner(id, input.envelope, input.owner, input.ownerSignature);
     if (existing) {
       existing.nonce = input.envelope.nonce;
-      if (owner && owner !== existing.owner) {
-        existing.owner = owner;
-        delete existing.agent; // a new account needs its own approval
-      }
+      if (owner) existing.owner = owner;
       save();
       return { trader: id, owner: existing.owner ?? null, created: false };
     }
     db.traders[id] = { id, publicKey, owner, nonce: input.envelope.nonce, createdAt: Date.now() };
     save();
     return { trader: id, owner: owner ?? null, created: true };
-  });
-}
-
-function requireTrading(trader: Trader) {
-  if (!trader.owner) throw new PerpsError("Connect your wallet first: it is your Hyperliquid account.");
-  if (!trader.agent?.approved) throw new PerpsError("Enable trading first: approve Ketra's agent with your wallet.", 403);
-  return openAgent(trader.agent);
-}
-
-async function hyperliquid<T>(send: Promise<T & { status: "ok" | "err"; response: unknown }>, fallback: string) {
-  const result = await send;
-  const error = exchangeError(result);
-  if (error) throw new PerpsError(/does not exist/i.test(error) ? "Hyperliquid does not know this agent yet. Enable trading again." : error, 502);
-  if (!result) throw new PerpsError(fallback, 502);
-  return result;
-}
-
-type HlPosition = {
-  coin: string;
-  szi: string;
-  entryPx: string;
-  positionValue: string;
-  unrealizedPnl: string;
-  returnOnEquity: string;
-  liquidationPx: string | null;
-  marginUsed: string;
-  leverage: { type: string; value: number };
-};
-
-async function openPosition(owner: string, coin: string) {
-  const state = await info<{ assetPositions?: { position: HlPosition }[] }>({ type: "clearinghouseState", user: owner }, 0);
-  return state.assetPositions?.find((item) => item.position.coin === coin)?.position ?? null;
-}
-
-async function placeOrder(trader: Trader, action: Extract<Action, { type: "order" }>, signature: string) {
-  const agent = requireTrading(trader);
-  const info = await market(action.market);
-  if (!info) throw new PerpsError("That market is not trading on Hyperliquid right now.");
-  if (action.side !== "buy" && action.side !== "sell") throw new PerpsError("Pick long or short.");
-  const leverage = Math.floor(Number(action.leverage));
-  if (!Number.isFinite(leverage) || leverage < info.minLeverage || leverage > info.maxLeverage) {
-    throw new PerpsError(`Leverage on ${info.name} is ${info.minLeverage}x to ${info.maxLeverage}x on Hyperliquid.`);
-  }
-  const size = roundSize(Number(action.size), info.szDecimals);
-  if (!(size > 0)) throw new PerpsError(`Enter a size of at least ${10 ** -info.szDecimals} ${info.base}.`);
-  const reference = action.kind === "limit" ? Number(action.price) : info.markPrice;
-  if (!(reference > 0)) throw new PerpsError("Enter a valid limit price.");
-  if (size * reference < info.minNotional) throw new PerpsError(`Hyperliquid's minimum order is $${info.minNotional}.`);
-  const tp = action.tp ? Number(action.tp) : undefined;
-  const sl = action.sl ? Number(action.sl) : undefined;
-  const long = action.side === "buy";
-  if (tp != null && (!(tp > 0) || (long ? tp <= reference : tp >= reference))) throw new PerpsError("Take profit must be above entry for a long and below for a short.");
-  if (sl != null && (!(sl > 0) || (long ? sl >= reference : sl <= reference))) throw new PerpsError("Stop loss must be below entry for a long and above for a short.");
-
-  if (!action.reduceOnly) await hyperliquid(sendL1(agent, leverageAction(info, leverage)), "Leverage was not set.");
-  const result = await hyperliquid(
-    sendL1(agent, orderAction({ market: info, isBuy: long, size, kind: action.kind, price: action.kind === "limit" ? reference : undefined, reduceOnly: action.reduceOnly, tp, sl })),
-    "The order was not placed.",
-  );
-  const oid = orderId(result);
-  if (oid != null) (trader.signed ??= {})[String(oid)] = digest(signature);
-  if (action.kind === "market" && !filled(result)) throw new PerpsError("The market order did not fill within 5% of the price.");
-  return { filled: filled(result), orderId: oid };
-}
-
-/** Run one ML-DSA-signed action for a trader. */
-export function act(input: { envelope: Envelope; signature: string }) {
-  return exclusive(async () => {
-    const envelope = input.envelope;
-    const db = load();
-    const trader = envelope && db.traders[String(envelope.trader).toLowerCase()];
-    if (!trader) throw new PerpsError("Unknown trader. Register first.", 404);
-    checkFreshness(trader, envelope);
-    verify(envelope, input.signature, trader.publicKey);
-    trader.nonce = envelope.nonce;
-    try {
-      const action = envelope.action;
-      if (action.type === "order") return await placeOrder(trader, action, input.signature);
-      if (action.type === "cancel") {
-        const agent = requireTrading(trader);
-        const info = action.market ? await market(action.market) : null;
-        if (!info) throw new PerpsError("Pick the order's market.");
-        await hyperliquid(sendL1(agent, cancelAction(info, Number(action.orderId))), "The order was not cancelled.");
-        return {};
-      }
-      if (action.type === "close") {
-        const agent = requireTrading(trader);
-        const info = await market(action.market);
-        const position = info && (await openPosition(trader.owner!, info.base));
-        if (!info || !position || !Number(position.szi)) throw new PerpsError("There is no open position in that market.");
-        const size = Math.abs(Number(position.szi));
-        const result = await hyperliquid(
-          sendL1(agent, orderAction({ market: info, isBuy: Number(position.szi) < 0, size, kind: "market", reduceOnly: true })),
-          "The position was not closed.",
-        );
-        const oid = orderId(result);
-        if (oid != null) (trader.signed ??= {})[String(oid)] = digest(input.signature);
-        return { filled: filled(result) };
-      }
-      if (action.type === "agent") {
-        if (!trader.owner) throw new PerpsError("Connect your wallet first: it is your Hyperliquid account.");
-        if (!trader.agent || !trader.agent.approved) trader.agent = newAgent(AGENT_NAME);
-        trader.agent.approvalNonce = Date.now();
-        return { agentAddress: trader.agent.address, agentName: trader.agent.name, nonce: trader.agent.approvalNonce, hyperliquidChain: HL_CHAIN };
-      }
-      throw new PerpsError("Not available on Hyperliquid mainnet: deposit and send funds from your own wallet.");
-    } finally {
-      save();
-    }
-  });
-}
-
-/**
- * The trader's wallet signed Hyperliquid's ApproveAgent for the agent Ketra created. Check that it really is the
- * trader's wallet, then submit it to Hyperliquid.
- */
-export function approveAgent(input: { trader: string; chainId: number; signature: string }) {
-  return exclusive(async () => {
-    const db = load();
-    const trader = db.traders[String(input.trader ?? "").toLowerCase()];
-    if (!trader?.owner || !trader.agent?.approvalNonce) throw new PerpsError("Ask for a trading agent first.", 404);
-    const chainId = Number(input.chainId);
-    if (!Number.isSafeInteger(chainId) || chainId <= 0) throw new PerpsError("Bad chain id.");
-    const typed = approveAgentTypedData({ agentAddress: trader.agent.address, agentName: trader.agent.name, nonce: trader.agent.approvalNonce, chainId });
-    const types = { "HyperliquidTransaction:ApproveAgent": typed.types["HyperliquidTransaction:ApproveAgent"] };
-    let signer = "";
-    try {
-      signer = verifyTypedData(typed.domain, types, typed.message, input.signature).toLowerCase();
-    } catch {}
-    if (signer !== trader.owner) throw new PerpsError("That approval was not signed by your wallet.", 401);
-    const result = await submitApproveAgent({
-      agentAddress: trader.agent.address,
-      agentName: trader.agent.name,
-      nonce: trader.agent.approvalNonce,
-      chainId,
-      signature: input.signature,
-    });
-    const error = exchangeError(result);
-    if (error) {
-      throw new PerpsError(/deposit/i.test(error) ? "Deposit USDC to your Hyperliquid account first, then enable trading." : error, 502);
-    }
-    trader.agent.approved = true;
-    save();
-    return { approved: true, agentAddress: trader.agent.address };
   });
 }
 
@@ -327,7 +160,6 @@ export type OrderView = {
   closedAt?: number;
   reason?: string;
   kind?: string;
-  signature?: string;
 };
 
 export type FillView = {
@@ -340,7 +172,6 @@ export type FillView = {
   pnl: number;
   kind: string;
   time: number;
-  signature?: string;
 };
 
 export type AccountView = {
@@ -366,13 +197,36 @@ const num = (value: unknown) => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-/** A trader's Hyperliquid account: value, positions, open orders, order history and fills, read live. */
+type HlPosition = {
+  coin: string;
+  szi: string;
+  entryPx: string;
+  positionValue: string;
+  unrealizedPnl: string;
+  returnOnEquity: string;
+  liquidationPx: string | null;
+  marginUsed: string;
+  leverage: { type: string; value: number };
+};
+
 /** The wallet linked to a trader (their Hyperliquid account), or null. Funding only ever goes here. */
 export function linkedWallet(id: string) {
   return load().traders[String(id ?? "").toLowerCase()]?.owner ?? null;
 }
 
-export async function account(id: string): Promise<AccountView> {
+/** Whether the owner's Hyperliquid account has approved this agent address (and the approval has not expired). */
+async function approved(owner: string, agent: string | null) {
+  if (!agent) return false;
+  const list = await info<{ address: string; validUntil?: number }[]>({ type: "extraAgents", user: owner }, 1500).catch(() => []);
+  return (list ?? []).some((item) => item.address.toLowerCase() === agent && (!item.validUntil || item.validUntil > Date.now()));
+}
+
+/**
+ * A trader's Hyperliquid account: value, positions, open orders, order history and fills, read live. `agent` is the
+ * browser's trading key address; trading is enabled when the owner's wallet has approved it on Hyperliquid.
+ */
+export async function account(id: string, agentAddress?: string | null): Promise<AccountView> {
+  const agent = agentAddress && /^0x[0-9a-fA-F]{40}$/.test(agentAddress) ? agentAddress.toLowerCase() : null;
   const db = load();
   const trader = db.traders[id.toLowerCase()];
   if (!trader) throw new PerpsError("Unknown trader. Register first.", 404);
@@ -380,8 +234,8 @@ export async function account(id: string): Promise<AccountView> {
     trader: trader.id,
     owner: trader.owner ?? null,
     network: HL_CHAIN,
-    tradingEnabled: Boolean(trader.agent?.approved),
-    agentAddress: trader.agent?.approved ? trader.agent.address : null,
+    tradingEnabled: false,
+    agentAddress: agent,
     collateral: 0,
     equity: 0,
     marginUsed: 0,
@@ -395,7 +249,7 @@ export async function account(id: string): Promise<AccountView> {
   };
   if (!trader.owner) return base;
   const user = trader.owner;
-  const [state, open, fills, history, list] = await Promise.all([
+  const [state, open, fills, history, list, enabled] = await Promise.all([
     info<{ marginSummary?: { accountValue: string; totalMarginUsed: string }; withdrawable?: string; assetPositions?: { position: HlPosition }[] }>(
       { type: "clearinghouseState", user },
       1500,
@@ -413,8 +267,8 @@ export async function account(id: string): Promise<AccountView> {
       10000,
     ).catch(() => []),
     markets(),
+    approved(user, agent),
   ]);
-  const signed = trader.signed ?? {};
   const byCoin = new Map(list.map((item) => [item.base, item]));
   const name = (coin: string) => `${coin}-USD`;
   const side = (value: string): Side => (value === "B" ? "buy" : "sell");
@@ -453,6 +307,7 @@ export async function account(id: string): Promise<AccountView> {
 
   return {
     ...base,
+    tradingEnabled: enabled,
     collateral: num(state.withdrawable),
     equity: num(state.marginSummary?.accountValue),
     marginUsed: num(state.marginSummary?.totalMarginUsed),
@@ -471,7 +326,6 @@ export async function account(id: string): Promise<AccountView> {
         createdAt: order.timestamp,
         status: "open" as const,
         kind: order.orderType,
-        signature: signed[String(order.oid)],
       })),
     orderHistory: (history ?? [])
       .filter((item) => item.status !== "open")
@@ -488,7 +342,6 @@ export async function account(id: string): Promise<AccountView> {
         status: item.status === "filled" ? ("filled" as const) : ("cancelled" as const),
         reason: item.status === "filled" || item.status === "canceled" ? undefined : item.status,
         kind: item.order.orderType,
-        signature: signed[String(item.order.oid)],
       })),
     fills: (fills ?? []).slice(0, 100).map((fill) => ({
       id: `${fill.tid}`,
@@ -500,7 +353,6 @@ export async function account(id: string): Promise<AccountView> {
       pnl: num(fill.closedPnl),
       kind: /liquidat/i.test(fill.dir) ? "liquidation" : fill.dir,
       time: fill.time,
-      signature: signed[String(fill.oid)],
     })),
   };
 }

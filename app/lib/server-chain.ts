@@ -21,7 +21,7 @@ function deployment(): Deployment | null {
 export function factoryAddress() {
   if (process.env.KETRA_FACTORY) return getAddress(process.env.KETRA_FACTORY);
   const deployed = deployment();
-  if (!deployed?.factory) throw new Error(`Ketra is not deployed on ${network.name} yet.`);
+  if (!deployed?.factory) throw new Error(`Drade is not deployed on ${network.name} yet.`);
   return getAddress(deployed.factory);
 }
 

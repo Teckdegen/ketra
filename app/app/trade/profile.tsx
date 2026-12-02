@@ -156,7 +156,7 @@ export function Profile({
                   <span
                     className="absolute -right-1 -bottom-1 rounded-full px-1.5 py-0.5 text-[9px] font-bold"
                     style={{ background: theme.accent, color: theme.accentText }}
-                    title="Orders are signed with your ML-DSA-44 quantum key"
+                    title="Your Drade identity is an ML-DSA-44 quantum key"
                   >
                     PQ
                   </span>
@@ -305,7 +305,7 @@ export function Profile({
                 ))}
               <p className="mt-4 text-[12px] leading-5" style={{ color: theme.muted }}>
                 Your wallet address is your Hyperliquid account: other Hyperliquid users can send USDC to it, or deposit from your
-                wallet on Hyperliquid. The quantum trader id only identifies your ML-DSA-44 key in Ketra; don&apos;t send funds to it.
+                wallet on Hyperliquid. The quantum trader id only identifies your ML-DSA-44 key in Drade; don&apos;t send funds to it.
               </p>
             </div>
           )}

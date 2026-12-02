@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { signAndSend, type AccountView, type Market } from "@/lib/perps/client";
+import type { AccountView, Market } from "@/lib/perps/client";
+import { cancelOrder, closePosition } from "@/lib/perps/trade";
 import { dateTime, decimalsOf, percent, price, size, theme, usd } from "./format";
 import type { Notice } from "./order-panel";
 
@@ -35,11 +36,13 @@ export function Positions({
   }
   const [busy, setBusy] = useState("");
 
-  async function run(key: string, action: Parameters<typeof signAndSend>[0], done: string) {
+  async function run(key: string, name: string, work: (market: Market) => Promise<unknown>, done: string) {
     setBusy(key);
     try {
-      const result = await signAndSend(action);
-      onNotice({ tone: "ok", text: done, detail: `Signed with ML-DSA-44 · ${result.signatureBytes.toLocaleString()}-byte signature` });
+      const market = markets.get(name);
+      if (!market) throw new Error("That market is not trading on Hyperliquid right now.");
+      await work(market);
+      onNotice({ tone: "ok", text: done });
       onDone();
     } catch (error) {
       onNotice({ tone: "error", text: error instanceof Error ? error.message : "That did not go through." });
@@ -143,11 +146,11 @@ export function Positions({
                         <button
                           type="button"
                           disabled={Boolean(busy)}
-                          onClick={() => run(`close:${position.market}`, { type: "close", market: position.market }, `${position.market} closed`)}
+                          onClick={() => run(`close:${position.market}`, position.market, (market) => closePosition(market, position.size), `${position.market} closed`)}
                           className="rounded-md border px-2.5 py-1 text-[11px] font-medium disabled:opacity-40"
                           style={{ borderColor: theme.line }}
                         >
-                          {busy === `close:${position.market}` ? "Signing" : "Close"}
+                          {busy === `close:${position.market}` ? "Closing" : "Close"}
                         </button>
                       </td>
                     </tr>
@@ -182,11 +185,11 @@ export function Positions({
                       <button
                         type="button"
                         disabled={Boolean(busy)}
-                        onClick={() => run(`cancel:${order.id}`, { type: "cancel", orderId: order.id, market: order.market }, "Order cancelled")}
+                        onClick={() => run(`cancel:${order.id}`, order.market, (market) => cancelOrder(market, Number(order.id)), "Order cancelled")}
                         className="rounded-md border px-2.5 py-1 text-[11px] font-medium disabled:opacity-40"
                         style={{ borderColor: theme.line }}
                       >
-                        {busy === `cancel:${order.id}` ? "Signing" : "Cancel"}
+                        {busy === `cancel:${order.id}` ? "Cancelling" : "Cancel"}
                       </button>
                     </td>
                   </tr>
@@ -228,7 +231,7 @@ export function Positions({
           <table className="w-full">
             <thead style={{ color: theme.muted }}>
               <tr>
-                {["Time", "Market", "Side", "Price", "Size", "Fee", "Realized PnL", "Type", "Signature"].map((name) => (
+                {["Time", "Market", "Side", "Price", "Size", "Fee", "Realized PnL", "Type"].map((name) => (
                   <th key={name} className={head}>{name}</th>
                 ))}
               </tr>
@@ -244,9 +247,6 @@ export function Positions({
                   <td className={cell}>{usd(fill.fee, 4)}</td>
                   <td className={cell} style={{ color: fill.pnl > 0 ? theme.up : fill.pnl < 0 ? theme.down : theme.muted }}>{fill.pnl ? usd(fill.pnl) : "—"}</td>
                   <td className={cell} style={{ color: fill.kind === "liquidation" ? theme.down : theme.muted }}>{label(fill.kind)}</td>
-                  <td className={cell} style={{ color: theme.muted }} title={fill.signature ? `sha256 of the ML-DSA-44 signature: ${fill.signature}` : undefined}>
-                    {fill.signature ? `ML-DSA ✓ ${fill.signature.slice(0, 8)}` : "Engine"}
-                  </td>
                 </tr>
               ))}
             </tbody>
