@@ -102,7 +102,7 @@ export function Positions({
 
       <div className="min-h-0 flex-1 overflow-auto text-[12px]" style={{ color: theme.text }}>
         {!account ? (
-          <p className="p-6 text-center" style={{ color: theme.muted }}>Connect your wallet: your balance starts at its USDC on Base. Trades are play money and nothing leaves the wallet.</p>
+          <p className="p-6 text-center" style={{ color: theme.muted }}>Connect your wallet to see your positions.</p>
         ) : tab === "positions" ? (
           account.positions.length ? (
             <table className="w-full">
