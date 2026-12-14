@@ -259,10 +259,6 @@ export function OrderPanel({
         </button>
       )}
 
-      <p className="rounded-lg px-3 py-2 text-[11px] leading-4" style={{ background: theme.raised, color: theme.muted }}>
-        Your balance starts at this wallet&apos;s USDC on Base. Trades are play money at live Clanker prices: nothing is signed and your funds never move.
-      </p>
-
       <dl className={`space-y-1.5 text-[12px] tabular-nums ${!account ? "hidden" : ""}`}>
         {[
           ["Balance", usd(available)],
