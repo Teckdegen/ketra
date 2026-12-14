@@ -3,7 +3,6 @@ import { ScrollCards } from "./scroll-cards";
 import { SiteHeader } from "./site-header";
 import { StepDeck } from "./step-deck";
 
-const APP = "https://app.drade.xyz";
 const X_URL = "https://x.com/dradeperps";
 
 const FAQ = [
@@ -56,7 +55,7 @@ function Step({ n, title, body, children }: { n: string; title: string; body: st
 export default function Home() {
   return (
     <div className="min-h-screen bg-white text-[#0a0a0a]">
-      <SiteHeader app={APP} />
+      <SiteHeader />
 
       <section id="top" className="hero-night relative flex min-h-[100svh] items-center justify-center overflow-hidden px-5 pt-[10vh] text-center">
         <div className="relative">

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 /** Transparent over the dark hero; a frosted white bar with dark text once the page scrolls past it. */
-export function SiteHeader({ app }: { app: string }) {
+export function SiteHeader() {
   const [solid, setSolid] = useState(false);
 
   useEffect(() => {
@@ -22,14 +22,6 @@ export function SiteHeader({ app }: { app: string }) {
           <img src={solid ? "/ketra.svg" : "/ketra-light.svg"} alt="" className="h-7 w-7" />
           drade
         </a>
-        <div className="flex items-center gap-2">
-          <a href={app} className="flex items-center gap-3 rounded-full bg-black px-5 py-3 text-[14px] font-medium text-white ring-1 ring-white/15 hover:bg-[#1a1a1a]">
-            Launch app
-            <svg viewBox="0 0 14 14" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
-              <path d="M4 10 10 4M5 4h5v5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </a>
-        </div>
       </nav>
     </header>
   );
