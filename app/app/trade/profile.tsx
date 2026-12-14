@@ -105,9 +105,6 @@ export function Profile({
               {usd(Math.abs(change))} since start · {usd(account.collateral)} free
             </p>
           </div>
-          <p className="mb-2 rounded-xl px-3 py-2 text-[11px] leading-4" style={{ background: theme.raised, color: theme.muted }}>
-            Started at your {usd(account.start)} USDC on Base. Play money, saved in this browser only: your wallet is never asked to sign or send anything.
-          </p>
           <button type="button" className={item} onClick={() => { setOpen(false); onPortfolio(); }}>
             Positions <span style={{ color: theme.muted }}>{account.positions.length}</span>
           </button>
