@@ -1,14 +1,3 @@
-function Brand({ src, alt }: { src: string; alt: string }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt={alt}
-      className="h-9 w-9 object-contain sm:h-10 sm:w-10"
-    />
-  );
-}
-
 export function GetStarted() {
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden bg-[#f4f4f4] text-[#111]">
@@ -30,9 +19,6 @@ export function GetStarted() {
           <a href="/" className="mr-2 text-[13px] font-bold tracking-[-0.04em] italic sm:mr-3">
             KETRA
           </a>
-          <a href="https://app.drade.xyz" className="rounded-full bg-black px-4 py-2 text-[13px] font-medium text-white hover:bg-[#222]">
-            Launch app
-          </a>
         </nav>
       </header>
 
@@ -44,21 +30,6 @@ export function GetStarted() {
           </p>
         </div>
 
-        <div className="mt-5 flex justify-center sm:mt-6">
-          <section className="w-full max-w-[320px] rounded-[24px] bg-white px-4 py-5 sm:rounded-[28px] sm:px-6 sm:py-6">
-            <h2 className="text-center text-[13px] font-semibold tracking-[-0.02em]">Web</h2>
-            <div className="mt-3 flex justify-center sm:mt-4">
-              <a
-                href="https://app.drade.xyz"
-                className="flex w-[120px] flex-col items-center gap-1.5 rounded-2xl px-1 py-2 hover:bg-[#f6f6f6]"
-              >
-                <Brand src="/logos/platforms/web.svg" alt="Web wallet" />
-                <span className="text-[12px] font-medium sm:text-[13px]">Web wallet</span>
-                <span className="text-[10px] text-[#8a8a8a]">Open</span>
-              </a>
-            </div>
-          </section>
-        </div>
       </main>
     </div>
   );
