@@ -3,12 +3,26 @@
 import { useCallback, useEffect, useState } from "react";
 import { createAppKit } from "@reown/appkit/react";
 import { EthersAdapter } from "@reown/appkit-adapter-ethers";
-import { hyperEvm } from "@reown/appkit/networks";
-import { injectedProvider, setWalletProvider, type Eip1193 } from "./connect";
+import { base } from "@reown/appkit/networks";
+
+type Eip1193 = {
+  request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
+  on?: (event: string, listener: (value: unknown) => void) => void;
+  removeListener?: (event: string, listener: (value: unknown) => void) => void;
+};
+
+function injectedProvider(): Eip1193 | null {
+  const injected = (globalThis as { ethereum?: Eip1193 }).ethereum;
+  return injected && typeof injected.request === "function" ? injected : null;
+}
+
+/** Set when the user disconnects the browser wallet, so it does not reconnect itself on the next visit. */
+const SIGNED_OUT = "drade-wallet-signed-out";
 
 /**
  * Web3Modal (Reown AppKit) picks the user's wallet: browser extensions, WalletConnect QR, mobile wallets.
  * It needs a Reown project id; without one the app falls back to the injected browser wallet.
+ * Drade is a demo: the wallet only names the demo account. Drade never asks it to sign or send anything.
  */
 const projectId = process.env.NEXT_PUBLIC_REOWN_PROJECT_ID ?? "";
 export const modalEnabled = projectId.length > 0;
@@ -18,13 +32,12 @@ const modal =
   modalEnabled && typeof window !== "undefined"
     ? createAppKit({
         adapters: [new EthersAdapter()],
-        // Everything runs on Hyperliquid: users hold and pay HYPE on HyperEVM.
-        networks: [hyperEvm],
-        defaultNetwork: hyperEvm,
+        networks: [base],
+        defaultNetwork: base,
         projectId,
         metadata: {
           name: "Drade",
-          description: "Quantum perps on Hyperliquid",
+          description: "Perps on every Clanker token",
           url: window.location.origin,
           icons: [`${window.location.origin}/icon.svg`],
         },
@@ -39,6 +52,7 @@ export type WalletState = {
   address: string | null;
   /** Open the wallet picker. */
   open: () => Promise<void>;
+  disconnect: () => Promise<void>;
 };
 
 function useModalWallet(): WalletState {
@@ -46,11 +60,9 @@ function useModalWallet(): WalletState {
 
   useEffect(() => {
     if (!modal) return;
-    // Every signature in lib/perps goes through whichever wallet the modal connected.
     const sync = () => {
       const current = modal.getIsConnectedState() ? modal.getAddress("eip155") : undefined;
       setAddress(current ? current.toLowerCase() : null);
-      setWalletProvider(current ? (modal.getProvider<Eip1193>("eip155") ?? null) : null);
     };
     sync();
     const offAccount = modal.subscribeAccount(sync, "eip155");
@@ -66,6 +78,9 @@ function useModalWallet(): WalletState {
     open: useCallback(async () => {
       await modal?.open({ view: "Connect" });
     }, []),
+    disconnect: useCallback(async () => {
+      await modal?.disconnect();
+    }, []),
   };
 }
 
@@ -75,7 +90,10 @@ function useInjectedWallet(): WalletState {
   useEffect(() => {
     const provider = injectedProvider();
     if (!provider) return;
-    const update = (accounts: unknown) => setAddress(Array.isArray(accounts) && accounts[0] ? String(accounts[0]).toLowerCase() : null);
+    const update = (accounts: unknown) => {
+      if (localStorage.getItem(SIGNED_OUT)) return;
+      setAddress(Array.isArray(accounts) && accounts[0] ? String(accounts[0]).toLowerCase() : null);
+    };
     provider.request({ method: "eth_accounts" }).then(update, () => {});
     provider.on?.("accountsChanged", update);
     return () => provider.removeListener?.("accountsChanged", update);
@@ -87,7 +105,12 @@ function useInjectedWallet(): WalletState {
       const provider = injectedProvider();
       if (!provider) throw new Error("No browser wallet found. Install MetaMask, Rabby or another EVM wallet.");
       const accounts = (await provider.request({ method: "eth_requestAccounts" })) as string[];
+      localStorage.removeItem(SIGNED_OUT);
       setAddress(accounts?.[0] ? accounts[0].toLowerCase() : null);
+    }, []),
+    disconnect: useCallback(async () => {
+      localStorage.setItem(SIGNED_OUT, "1");
+      setAddress(null);
     }, []),
   };
 }

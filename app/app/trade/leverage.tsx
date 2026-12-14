@@ -68,7 +68,7 @@ export function LeverageControl({
       />
       <div className="mt-2 flex justify-between text-[11px] font-medium tabular-nums" style={{ color: theme.muted }}>
         <button type="button" onClick={() => onChange(min)}>{min}x</button>
-        <button type="button" onClick={() => onChange(max)} title="Hyperliquid max leverage">{max}x</button>
+        <button type="button" onClick={() => onChange(max)} title="Max leverage">{max}x</button>
       </div>
 
       <div className="mt-3 flex items-center justify-between border-t pt-3 text-[13px]" style={{ borderColor: theme.line }}>

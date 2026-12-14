@@ -5,42 +5,32 @@ import type { Market } from "@/lib/perps/client";
 import { compact, decimalsOf, percent, price, theme } from "./format";
 
 const FAVORITES = "ketra-perps-favorites";
-const DEFAULT_FAVORITES = ["BTC-USD", "ETH-USD"];
+const DEFAULT_FAVORITES: string[] = [];
 
-type Tab = "favorites" | "all" | "CRYPTO" | "EQUITIES" | "COMMODITIES" | "INDICES";
-type SortKey = "name" | "price" | "change" | "volume";
+/** "favorites", "all", or a pair (ETH, USDC, CLANKER…): Clanker tokens are grouped by what they trade against. */
+type Tab = string;
+type SortKey = "name" | "price" | "change" | "cap";
 
-const TABS: [Tab, string][] = [
-  ["favorites", "Favorites"],
-  ["all", "All"],
-  ["CRYPTO", "Crypto"],
-  ["EQUITIES", "Stocks"],
-  ["COMMODITIES", "Commodities"],
-  ["INDICES", "Indices"],
-];
-
-/** Thousand-unit memecoins (kBONK, kPEPE) use the plain coin's icon. */
-const THOUSANDS = new Set(["KBONK", "KPEPE", "KSHIB", "KFLOKI", "KLUNC", "KNEIRO", "KDOGS"]);
+/** "AX1/USD": every market is a Clanker token priced in dollars. */
+export function marketLabel(market: Market) {
+  return `${market.base}/USD`;
+}
 
 function logoUrl(market: Market) {
-  if (market.category === "CRYPTO") {
-    const coin = THOUSANDS.has(market.base.toUpperCase()) ? market.base.slice(1).toUpperCase() : market.base;
-    return `https://app.hyperliquid.xyz/coins/${coin}.svg`;
-  }
-  return `https://financialmodelingprep.com/image-stock/${market.base}.png`;
+  return market.token?.image ?? "";
 }
 
 /** Token logo with a letter badge when no logo is published for it. */
 export function MarketLogo({ market, size = 28 }: { market: Market; size?: number }) {
   const [failed, setFailed] = useState(false);
   const style = { width: size, height: size };
-  if (failed) {
+  if (failed || !logoUrl(market)) {
     return (
       <span
         className="flex shrink-0 items-center justify-center rounded-full font-bold"
         style={{ ...style, background: theme.raised, color: theme.text, fontSize: size * 0.36 }}
       >
-        {(THOUSANDS.has(market.base.toUpperCase()) ? market.base.slice(1) : market.base).slice(0, 3)}
+        {market.base.slice(0, 3)}
       </span>
     );
   }
@@ -78,18 +68,6 @@ function useFavorites() {
   return { favorites, toggle };
 }
 
-function useCountdown(target: number) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  const left = Math.max(0, target * 1000 - now);
-  const minutes = Math.floor(left / 60000);
-  const seconds = Math.floor((left % 60000) / 1000);
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-}
-
 function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
     <div className="shrink-0">
@@ -111,13 +89,14 @@ export function MarketBar({ market, markets, onMarket }: { market: Market; marke
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<Tab>("all");
-  const [sort, setSort] = useState<{ key: SortKey; down: boolean }>({ key: "volume", down: true });
+  const [sort, setSort] = useState<{ key: SortKey; down: boolean }>({ key: "cap", down: true });
   const [active, setActive] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const { favorites, toggle } = useFavorites();
   const places = decimalsOf(market.tickSize);
-  const countdown = useCountdown(market.nextFundingAt);
+  const pairs = useMemo(() => [...new Set(markets.map((item) => item.category))].sort(), [markets]);
+  const tabs: [Tab, string][] = [["all", "All"], ["favorites", "Favorites"], ...pairs.map((pair): [Tab, string] => [pair, pair])];
   const changeAbs = market.markPrice - market.markPrice / (1 + market.change24h);
 
   useEffect(() => {
@@ -135,9 +114,9 @@ export function MarketBar({ market, markets, onMarket }: { market: Market; marke
       .filter((item) => (tab === "favorites" ? favorites.includes(item.name) : tab === "all" ? true : item.category === tab))
       .filter((item) => !needle || `${item.name} ${item.base} ${item.fullName}`.toLowerCase().includes(needle));
     const value = (item: Market) =>
-      sort.key === "price" ? item.markPrice : sort.key === "change" ? item.change24h : sort.key === "volume" ? item.volume24hNotional : 0;
+      sort.key === "price" ? item.markPrice : sort.key === "change" ? item.change24h : sort.key === "cap" ? (item.token?.marketCap ?? item.volume24hNotional) : 0;
     return rows.sort((a, b) => {
-      const order = sort.key === "name" ? a.name.localeCompare(b.name) : value(a) - value(b);
+      const order = sort.key === "name" ? a.base.localeCompare(b.base) : value(a) - value(b);
       return sort.down ? -order : order;
     });
   }, [markets, tab, favorites, query, sort]);
@@ -197,7 +176,7 @@ export function MarketBar({ market, markets, onMarket }: { market: Market; marke
           style={{ background: open ? theme.raised : "transparent" }}
         >
           <MarketLogo market={market} size={28} />
-          <span className="text-[17px] font-semibold" style={{ color: theme.text }}>{market.name.replace("-", "/")}</span>
+          <span className="text-[17px] font-semibold" style={{ color: theme.text }}>{marketLabel(market)}</span>
           <svg
             viewBox="0 0 24 24"
             className="h-4 w-4 transition-transform"
@@ -220,7 +199,7 @@ export function MarketBar({ market, markets, onMarket }: { market: Market; marke
           >
             <div className="flex shrink-0 items-center justify-between px-5 pt-5">
               <p className="text-[16px] font-semibold">Markets</p>
-              <p className="text-[13px]" style={{ color: theme.muted }}>{list.length} markets</p>
+              <p className="text-[13px]" style={{ color: theme.muted }}>{list.length} Clanker tokens over $5k</p>
             </div>
             <label className="mx-5 mt-4 flex shrink-0 items-center gap-2 rounded-xl border px-3" style={{ borderColor: theme.line }}>
               <input
@@ -241,7 +220,7 @@ export function MarketBar({ market, markets, onMarket }: { market: Market; marke
             </label>
 
             <div className="mx-5 mt-3 flex shrink-0 gap-5 overflow-x-auto border-b text-[13px]" style={{ borderColor: theme.line }}>
-              {TABS.filter(([value]) => value === "favorites" || value === "all" || markets.some((item) => item.category === value)).map(([value, label]) => (
+              {tabs.map(([value, label]) => (
                 <button
                   key={value}
                   type="button"
@@ -261,7 +240,7 @@ export function MarketBar({ market, markets, onMarket }: { market: Market; marke
               {header("name", "Market", "")}
               {header("price", "Last Price", "justify-end")}
               {header("change", "24h", "justify-end")}
-              {header("volume", "24h Volume", "justify-end")}
+              {header("cap", "Market cap", "justify-end")}
             </div>
 
             <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-5 pb-2">
@@ -282,7 +261,7 @@ export function MarketBar({ market, markets, onMarket }: { market: Market; marke
                     <span className="flex min-w-0 items-center gap-2.5">
                       <button
                         type="button"
-                        aria-label={starred ? `Remove ${item.name} from favorites` : `Add ${item.name} to favorites`}
+                        aria-label={starred ? `Remove ${marketLabel(item)} from favorites` : `Add ${marketLabel(item)} to favorites`}
                         onClick={(event) => {
                           event.stopPropagation();
                           toggle(item.name);
@@ -292,14 +271,14 @@ export function MarketBar({ market, markets, onMarket }: { market: Market; marke
                         <Star on={starred} />
                       </button>
                       <MarketLogo market={item} size={30} />
-                      <span className="truncate font-medium">{item.name.replace("-", "/")}</span>
+                      <span className="truncate font-medium">{marketLabel(item)}</span>
                       <span className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium" style={{ background: theme.raised, color: theme.text }}>
                         {item.maxLeverage}x
                       </span>
                     </span>
                     <span className="text-right">{price(item.markPrice, decimalsOf(item.tickSize))}</span>
                     <span className="text-right" style={{ color: item.change24h >= 0 ? theme.up : theme.down }}>{percent(item.change24h)}</span>
-                    <span className="text-right" style={{ color: theme.muted }}>{item.volume24hNotional > 0 ? compact(item.volume24hNotional) : "--"}</span>
+                    <span className="text-right" style={{ color: theme.muted }}>{item.token ? compact(item.token.marketCap) : item.volume24hNotional > 0 ? compact(item.volume24hNotional) : "--"}</span>
                   </div>
                 );
               })}
@@ -325,17 +304,23 @@ export function MarketBar({ market, markets, onMarket }: { market: Market; marke
           </div>
         ) : null}
       </div>
-      <Stat label="Mark" value={price(market.markPrice, places)} />
+      <Stat label="Price" value={price(market.markPrice, places)} />
       <Stat
         label="24h Change"
         value={`${changeAbs >= 0 ? "+" : "-"}${price(Math.abs(changeAbs), places)} / ${percent(market.change24h)}`}
         color={market.change24h >= 0 ? theme.up : theme.down}
       />
-      <Stat label="24h Volume" value={compact(market.volume24hNotional)} />
-      <Stat label="Open Interest" value={compact(market.openInterest * market.markPrice)} />
-      <Stat label="Oracle" value={price(market.oraclePrice, places)} />
-      <Stat label="Funding / 1h" value={`${(market.fundingRate * 100).toFixed(4)}%`} color={market.fundingRate >= 0 ? theme.up : theme.down} />
-      <Stat label="Next funding" value={countdown} />
+      {market.token ? (
+        <>
+          <Stat label="Market cap" value={compact(market.token.marketCap)} />
+          <Stat label="Liquidity" value={compact(market.token.liquidityUsd)} />
+          <Stat label="24h Volume" value={compact(market.volume24hNotional)} />
+          <Stat label="Pair" value={market.token.pair || "--"} />
+          <Stat label="Max leverage" value={`${market.maxLeverage}x`} />
+        </>
+      ) : (
+        <Stat label="24h Volume" value={compact(market.volume24hNotional)} />
+      )}
     </div>
   );
 }

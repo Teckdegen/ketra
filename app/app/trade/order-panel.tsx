@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import type { AccountView, Market } from "@/lib/perps/client";
+import { placeOrder } from "@/lib/perps/demo";
 import { decimalsOf, price, theme, usd } from "./format";
 import { LeverageControl } from "./leverage";
-import { connectWallet } from "@/lib/perps/connect";
-import { enableTrading, placeOrder } from "@/lib/perps/trade";
 
 export type Notice = { tone: "ok" | "error"; text: string; detail?: string };
 
@@ -16,89 +15,78 @@ function clean(value: string) {
 export function OrderPanel({
   market,
   account,
-  pickedPrice,
+  loading = false,
+  loadError = "",
+  onRetry,
   initialSide = "buy",
   onDone,
   onNotice,
-  onFund,
   onConnect,
-  connectLabel = "Connect wallet",
 }: {
   market: Market;
+  /** The connected wallet's demo account, or null before a wallet is connected. */
   account: AccountView | null;
-  pickedPrice: number | null;
+  /** The wallet is connected and its Base USDC is being read to open the account. */
+  loading?: boolean;
+  /** Reading the wallet's Base USDC failed. */
+  loadError?: string;
+  onRetry?: () => void;
   initialSide?: "buy" | "sell";
   onDone: () => void;
   onNotice: (notice: Notice) => void;
-  /** Open USDC funding for `need` USDC; `then` runs once it lands (opens the position). */
-  onFund?: (need: number, then: () => void) => void;
-  /** Set while this browser has no key yet: connect the wallet and derive it. */
-  onConnect?: () => Promise<void>;
-  connectLabel?: string;
+  onConnect: () => Promise<void>;
 }) {
   const [kind, setKind] = useState<"market" | "limit">("market");
   const [side, setSide] = useState<"buy" | "sell">(initialSide);
   const [amount, setAmount] = useState("");
   const [unit, setUnit] = useState<"base" | "usd">("usd");
   const [limit, setLimit] = useState("");
-  const [leverage, setLeverage] = useState(Math.max(market.minLeverage || 1, Math.min(10, market.maxLeverage)));
+  const [leverage, setLeverage] = useState(Math.max(market.minLeverage || 1, market.maxLeverage));
   const [reduceOnly, setReduceOnly] = useState(false);
   const [triggers, setTriggers] = useState(false);
   const [tp, setTp] = useState("");
   const [sl, setSl] = useState("");
-  const [busy, setBusy] = useState("");
   const places = decimalsOf(market.tickSize);
-
-  // A price clicked in the order book switches to a limit order at that price (state adjusted during render).
-  const [seenPick, setSeenPick] = useState(pickedPrice);
-  if (pickedPrice !== seenPick) {
-    setSeenPick(pickedPrice);
-    if (pickedPrice != null) {
-      setKind("limit");
-      setLimit(String(pickedPrice));
-    }
-  }
 
   const reference = kind === "limit" && Number(limit) > 0 ? Number(limit) : market.markPrice;
   const typed = Number(amount) || 0;
   const baseSize = unit === "usd" ? typed / reference : typed;
   const notional = baseSize * reference;
   const margin = notional / leverage;
-  const fee = notional * (kind === "market" ? market.takerFee : market.makerFee);
+  const fee = notional * market.takerFee;
   const available = account?.collateral ?? 0;
   // margin + fee must fit in the balance: n / L + n·f ≤ A, so n ≤ A·L / (1 + f·L).
   const maxNotional = Math.max(0, (available * leverage) / (1 + market.takerFee * leverage));
-  const tooSmall = baseSize > 0 && (baseSize < market.minSize || notional < market.minNotional);
+  const tooSmall = baseSize > 0 && notional < market.minNotional;
   const short = !reduceOnly && margin + fee > available + 1e-9;
 
   function setPortion(fraction: number) {
     const value = maxNotional * fraction;
-    setAmount(unit === "usd" ? value.toFixed(2) : (value / reference).toFixed(Math.min(8, decimalsOf(market.stepSize))));
+    setAmount(unit === "usd" ? value.toFixed(2) : Math.floor(value / reference).toString());
   }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (baseSize <= 0 || tooSmall || busy) return;
-    if (short) {
-      // Not enough USDC on Hyperliquid: fund the shortfall (plus a little headroom) with USDC, then open.
-      const need = (margin + fee - available) * 1.02;
-      onFund?.(Math.max(5, need), () => void place());
+    if (loading) return;
+    if (loadError) {
+      onRetry?.();
       return;
     }
-    await place();
-  }
-
-  /** Sign the order with this device's trading key and send it straight to Hyperliquid. */
-  async function place() {
-    const step = market.stepSize || 1e-8;
-    const sized = Math.floor(baseSize / step + 1e-9) * step;
-    setBusy("Placing on Hyperliquid");
+    if (!account) {
+      try {
+        await onConnect();
+      } catch (error) {
+        onNotice({ tone: "error", text: error instanceof Error ? error.message : "Could not connect." });
+      }
+      return;
+    }
+    if (baseSize <= 0 || tooSmall || short) return;
     try {
-      const result = await placeOrder({
+      const result = placeOrder(account.owner, {
         market,
         side,
         kind,
-        size: sized,
+        size: baseSize,
         price: kind === "limit" ? Number(limit) : undefined,
         leverage,
         reduceOnly,
@@ -107,102 +95,32 @@ export function OrderPanel({
       });
       onNotice({
         tone: "ok",
-        text:
-          kind === "market" || result.filled
-            ? `${side === "buy" ? "Long" : "Short"} ${market.base} filled`
-            : `Limit ${side === "buy" ? "buy" : "sell"} placed at ${limit}`,
-        detail: result.orderId != null ? `Hyperliquid order #${result.orderId}` : undefined,
+        text: result.filled ? `${side === "buy" ? "Long" : "Short"} ${market.base} opened` : `Limit ${side === "buy" ? "buy" : "sell"} placed at ${limit}`,
+        detail: "Play money. Nothing left your wallet.",
       });
       setAmount("");
       onDone();
     } catch (error) {
       onNotice({ tone: "error", text: error instanceof Error ? error.message : "The order was not placed." });
-    } finally {
-      setBusy("");
     }
   }
 
   const buy = side === "buy";
-  const needsKey = Boolean(onConnect);
-  const needsWallet = needsKey || Boolean(account && !account.owner);
-  const needsAgent = Boolean(account && account.owner && !account.tradingEnabled);
-
-  /**
-   * First run: link the wallet (it is the Hyperliquid account), fund it with USDC if it is empty
-   * (Hyperliquid will not approve an agent for an account with no deposit), approve Ketra's trading agent, then
-   * place the order that was typed, if any.
-   */
-  async function setUp() {
-    if (busy) return;
-    if (onConnect) {
-      setBusy("Confirm in your wallet");
-      try {
-        await onConnect();
-      } catch (error) {
-        fail(error);
-      } finally {
-        setBusy("");
-      }
-      return;
-    }
-    if (!account) return;
-    setBusy(needsWallet ? "Confirm in your wallet" : "Approve in your wallet");
-    try {
-      const owner = needsWallet ? (await connectWallet()).owner : account.owner!;
-      const latest = (await (await fetch(`/api/perps/account?trader=${account.trader}`, { cache: "no-store" })).json()) as AccountView;
-      if (!(latest.equity > 0) && onFund) {
-        setBusy("");
-        onDone(); // pick up the freshly linked wallet before the funding sheet uses it
-        const need = baseSize > 0 ? (margin + fee) * 1.02 : 10;
-        onFund(Math.max(5, need), () => void enable(owner, baseSize > 0));
-        return;
-      }
-      await enable(owner, false);
-    } catch (error) {
-      fail(error);
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function enable(owner: string, thenPlace: boolean) {
-    setBusy("Approve in your wallet");
-    try {
-      await enableTrading(owner);
-      onNotice({ tone: "ok", text: "Trading enabled on Hyperliquid", detail: "Orders are signed in this browser. The trading key can never withdraw." });
-      onDone();
-      if (thenPlace) await place();
-    } catch (error) {
-      fail(error);
-    } finally {
-      setBusy("");
-    }
-  }
-
-  function fail(error: unknown) {
-    const message = error instanceof Error ? error.message : "Trading was not enabled.";
-    onNotice({ tone: "error", text: /rejected|denied|4001/i.test(message) ? "The signature was declined in your wallet." : message });
-  }
-
-  const label = busy
-    ? busy
-    : needsKey
-      ? connectLabel
+  const label = loading
+    ? "Reading your USDC on Base…"
+    : loadError
+      ? "Could not read your USDC. Retry"
       : !account
-      ? "Loading account"
-      : needsWallet
         ? "Connect wallet"
-        : needsAgent
-          ? account.equity > 0
-            ? "Enable trading"
-            : "Fund with USDC & enable trading"
-          : baseSize <= 0
-            ? "Enter an amount"
-            : tooSmall
-              ? `Minimum $${market.minNotional} and ${market.minSize} ${market.base}`
-              : short
-                ? `Fund with USDC & ${buy ? "long" : "short"}`
-                : `Sign & ${buy ? "Long" : "Short"} ${market.base}`;
+        : baseSize <= 0
+          ? "Enter an amount"
+          : tooSmall
+            ? `Minimum $${market.minNotional}`
+            : short
+              ? available > 0
+                ? "Not enough balance"
+                : "No USDC on Base in this wallet"
+              : `${buy ? "Long" : "Short"} ${market.base}`;
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 p-3">
@@ -277,7 +195,7 @@ export function OrderPanel({
           style={{ color: theme.text }}
         />
         <span className="text-[11px] tabular-nums" style={{ color: theme.muted }}>
-          {unit === "usd" ? `≈ ${baseSize > 0 ? baseSize.toFixed(Math.min(8, decimalsOf(market.stepSize))) : "0"} ${market.base}` : `≈ ${usd(notional)}`}
+          {unit === "usd" ? `≈ ${baseSize > 0 ? Math.round(baseSize).toLocaleString("en-US") : "0"} ${market.base}` : `≈ ${usd(notional)}`}
         </span>
       </label>
 
@@ -322,12 +240,10 @@ export function OrderPanel({
         </div>
       ) : null}
 
-      {needsWallet || needsAgent ? (
+      {!account ? (
         <button
-          type="button"
-          onClick={setUp}
-          disabled={Boolean(busy)}
-          className="h-12 w-full rounded-xl text-[15px] font-semibold transition-opacity disabled:opacity-40"
+          type="submit"
+          className="h-12 w-full rounded-xl text-[15px] font-semibold"
           style={{ background: theme.accent, color: theme.accentText }}
         >
           {label}
@@ -335,7 +251,7 @@ export function OrderPanel({
       ) : (
         <button
           type="submit"
-          disabled={Boolean(busy) || baseSize <= 0 || tooSmall || !account || (short && !onFund)}
+          disabled={baseSize <= 0 || tooSmall || short}
           className="h-12 w-full rounded-xl text-[15px] font-semibold transition-opacity disabled:opacity-40"
           style={{ background: buy ? theme.up : theme.down, color: theme.onSide }}
         >
@@ -343,11 +259,16 @@ export function OrderPanel({
         </button>
       )}
 
-      <dl className={`space-y-1.5 text-[12px] tabular-nums ${needsWallet || needsAgent ? "hidden" : ""}`}>
+      <p className="rounded-lg px-3 py-2 text-[11px] leading-4" style={{ background: theme.raised, color: theme.muted }}>
+        Your balance starts at this wallet&apos;s USDC on Base. Trades are play money at live Clanker prices: nothing is signed and your funds never move.
+      </p>
+
+      <dl className={`space-y-1.5 text-[12px] tabular-nums ${!account ? "hidden" : ""}`}>
         {[
+          ["Balance", usd(available)],
           ["Order value", usd(notional)],
           ["Margin required", usd(margin)],
-          [`Fee (${((kind === "market" ? market.takerFee : market.makerFee) * 100).toFixed(3)}%)`, usd(fee, 4)],
+          [`Fee (${(market.takerFee * 100).toFixed(2)}%)`, usd(fee, 4)],
         ].map(([name, value]) => (
           <div key={name} className="flex justify-between">
             <dt style={{ color: theme.muted }}>{name}</dt>

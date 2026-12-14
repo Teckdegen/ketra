@@ -1,9 +1,9 @@
-import { markets } from "@/lib/perps/hyperliquid";
+import { clankerMarkets } from "@/lib/perps/clanker";
 
 export async function GET() {
   try {
-    return Response.json({ markets: await markets() });
+    return Response.json({ markets: await clankerMarkets() });
   } catch {
-    return Response.json({ error: "Hyperliquid did not answer." }, { status: 502 });
+    return Response.json({ error: "Clanker did not answer." }, { status: 502 });
   }
 }

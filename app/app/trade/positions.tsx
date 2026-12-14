@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { AccountView, Market } from "@/lib/perps/client";
-import { cancelOrder, closePosition } from "@/lib/perps/trade";
+import { cancelOrder, closePosition } from "@/lib/perps/demo";
 import { dateTime, decimalsOf, percent, price, size, theme, usd } from "./format";
 import type { Notice } from "./order-panel";
 
@@ -36,11 +36,11 @@ export function Positions({
   }
   const [busy, setBusy] = useState("");
 
-  async function run(key: string, name: string, work: (market: Market) => Promise<unknown>, done: string) {
+  async function run(key: string, name: string, work: (market: Market) => unknown, done: string) {
     setBusy(key);
     try {
       const market = markets.get(name);
-      if (!market) throw new Error("That market is not trading on Hyperliquid right now.");
+      if (!market) throw new Error("No live price for that token right now. Try again in a moment.");
       await work(market);
       onNotice({ tone: "ok", text: done });
       onDone();
@@ -60,7 +60,11 @@ export function Positions({
   const head = "px-3 py-2 text-left text-[11px] font-normal whitespace-nowrap";
   const cell = "px-3 py-2 whitespace-nowrap tabular-nums";
   const placesOf = (name: string) => decimalsOf(markets.get(name)?.tickSize ?? 0.01);
-  const stepOf = (name: string) => markets.get(name)?.stepSize ?? 0.0001;
+  const stepOf = (name: string) => markets.get(name)?.stepSize ?? 1;
+  const labelOf = (name: string) => {
+    const market = markets.get(name);
+    return market ? `${market.base}/USD` : `${name.slice(0, 6)}…${name.slice(-4)}`;
+  };
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -98,7 +102,7 @@ export function Positions({
 
       <div className="min-h-0 flex-1 overflow-auto text-[12px]" style={{ color: theme.text }}>
         {!account ? (
-          <p className="p-6 text-center" style={{ color: theme.muted }}>Loading account…</p>
+          <p className="p-6 text-center" style={{ color: theme.muted }}>Connect your wallet: your balance starts at its USDC on Base. Trades are play money and nothing leaves the wallet.</p>
         ) : tab === "positions" ? (
           account.positions.length ? (
             <table className="w-full">
@@ -117,7 +121,7 @@ export function Positions({
                     <tr key={position.market} className="border-t" style={{ borderColor: theme.line }}>
                       <td className={cell}>
                         <button type="button" onClick={() => onMarket(position.market)} className="font-medium">
-                          {position.market.replace("-", "/")}
+                          {labelOf(position.market)}
                         </button>
                         <span className="ml-1.5 text-[11px]" style={{ color: long ? theme.up : theme.down }}>
                           {long ? "Long" : "Short"} {Math.round(position.leverage)}x
@@ -146,7 +150,7 @@ export function Positions({
                         <button
                           type="button"
                           disabled={Boolean(busy)}
-                          onClick={() => run(`close:${position.market}`, position.market, (market) => closePosition(market, position.size), `${position.market} closed`)}
+                          onClick={() => run(`close:${position.market}`, position.market, (market) => closePosition(account.owner, market), `${labelOf(position.market)} closed`)}
                           className="rounded-md border px-2.5 py-1 text-[11px] font-medium disabled:opacity-40"
                           style={{ borderColor: theme.line }}
                         >
@@ -175,7 +179,7 @@ export function Positions({
                 {account.openOrders.map((order) => (
                   <tr key={order.id} className="border-t" style={{ borderColor: theme.line }}>
                     <td className={cell} style={{ color: theme.muted }}>{dateTime(order.createdAt)}</td>
-                    <td className={cell}>{order.market.replace("-", "/")}</td>
+                    <td className={cell}>{labelOf(order.market)}</td>
                     <td className={cell} style={{ color: order.side === "buy" ? theme.up : theme.down }}>{order.side === "buy" ? "Buy" : "Sell"}</td>
                     <td className={cell}>{price(order.price, placesOf(order.market))}</td>
                     <td className={cell}>{size(order.size, stepOf(order.market))}</td>
@@ -185,7 +189,7 @@ export function Positions({
                       <button
                         type="button"
                         disabled={Boolean(busy)}
-                        onClick={() => run(`cancel:${order.id}`, order.market, (market) => cancelOrder(market, Number(order.id)), "Order cancelled")}
+                        onClick={() => run(`cancel:${order.id}`, order.market, () => cancelOrder(account.owner, order.id), "Order cancelled")}
                         className="rounded-md border px-2.5 py-1 text-[11px] font-medium disabled:opacity-40"
                         style={{ borderColor: theme.line }}
                       >
@@ -213,7 +217,7 @@ export function Positions({
                 {account.orderHistory.map((order) => (
                   <tr key={order.id} className="border-t" style={{ borderColor: theme.line }}>
                     <td className={cell} style={{ color: theme.muted }}>{dateTime(order.closedAt ?? order.createdAt)}</td>
-                    <td className={cell}>{order.market.replace("-", "/")}</td>
+                    <td className={cell}>{labelOf(order.market)}</td>
                     <td className={cell} style={{ color: order.side === "buy" ? theme.up : theme.down }}>{order.side === "buy" ? "Buy" : "Sell"}</td>
                     <td className={cell}>{price(order.price, placesOf(order.market))}</td>
                     <td className={cell}>{size(order.size, stepOf(order.market))}</td>
@@ -240,7 +244,7 @@ export function Positions({
               {account.fills.map((fill) => (
                 <tr key={fill.id} className="border-t" style={{ borderColor: theme.line }}>
                   <td className={cell} style={{ color: theme.muted }}>{dateTime(fill.time)}</td>
-                  <td className={cell}>{fill.market.replace("-", "/")}</td>
+                  <td className={cell}>{labelOf(fill.market)}</td>
                   <td className={cell} style={{ color: fill.side === "buy" ? theme.up : theme.down }}>{fill.side === "buy" ? "Buy" : "Sell"}</td>
                   <td className={cell}>{price(fill.price, placesOf(fill.market))}</td>
                   <td className={cell}>{size(fill.size, stepOf(fill.market))}</td>

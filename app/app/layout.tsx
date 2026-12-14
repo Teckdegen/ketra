@@ -12,7 +12,7 @@ const sans = Instrument_Sans({
 
 export const metadata: Metadata = {
   title: "Drade",
-  description: "The account holds the assets. An ML-DSA-44 signature moves them.",
+  description: "Perps on every Clanker token. Connect a wallet and long or short with a play balance equal to your USDC on Base, at live prices.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

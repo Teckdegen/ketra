@@ -1,0 +1,18 @@
+{
+  "name": "drade-perps",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Drade: perps on every Clanker v5 token, on Base.",
+  "license": "MIT",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "test:fork": "FORK_BASE=1 hardhat test test/oracle.fork.js"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@openzeppelin/contracts": "^5.1.0",
+    "dotenv": "^16.4.7",
+    "hardhat": "^2.26.0"
+  }
+}

@@ -7,18 +7,36 @@ const APP = "https://app.drade.xyz";
 const X_URL = "https://x.com/dradeperps";
 
 const FAQ = [
-  ["What is Drade?", "A wallet app for trading Hyperliquid perps from your own wallet. Your Drade identity is a post-quantum ML-DSA-44 key, and your money stays in your own Hyperliquid account."],
   [
-    "What does \u201cquantum key\u201d mean?",
-    "When you connect, your wallet signs one message and Drade derives an ML-DSA-44 key from it, right on your device. ML-DSA-44 is NIST's FIPS 204 post-quantum signature, and that key is your Drade identity: it registers and proves your account. Your orders on Hyperliquid are still signed with a standard Ethereum key, because that is the only kind Hyperliquid accepts today.",
+    "What is Drade?",
+    "Perps for every Clanker v5 token on Base. Connect a wallet, get a play balance equal to its USDC on Base, and long or short any Clanker token worth $5k or more with up to 2x, at live prices.",
   ],
-  ["Who holds my funds?", "You do, and only you. Your money never goes to Drade: it sits in your own Hyperliquid account, under your own wallet address. The trading key on your device can only place and cancel orders, and Hyperliquid itself blocks it from withdrawing or sending funds. Only your wallet can move your money, and Drade's servers hold no keys at all."],
-  ["How do I fund my account?", "Send USDC on HyperEVM from your own wallet and it lands as margin in your Hyperliquid account, usually in seconds. There is no bridge and no swap. Your wallet pays a tiny amount of HYPE for gas."],
-  ["What can I trade?", "The perp markets listed on Hyperliquid, within Hyperliquid's own leverage limits and minimum order sizes."],
+  [
+    "Which tokens can I trade?",
+    "Every Clanker v5 token on Base worth $5k or more, whatever it is paired with: ETH, USDC, CLANKER or anything else. New tokens show up on their own as soon as they cross $5k.",
+  ],
+  [
+    "Where do prices come from?",
+    "From each token's own Uniswap pool on Base, through Clanker. Charts, fills, profit and loss, take profit, stop loss and liquidation all run on the real market price.",
+  ],
+  [
+    "What are the rules?",
+    "Up to 2x leverage, a 0.1% fee to open and to close, and liquidation once a position has lost all but 5% of its value. Clearing your browser or tapping Reset starts you over at your wallet's current USDC on Base.",
+  ],
 ];
 
-/** A stand-in ML-DSA-44 public key for the background of the long-run card. */
-const KEY_HEX = Array.from({ length: 1312 }, (_, i) => ((i * 2654435761) >>> 0).toString(16).slice(-2).padStart(2, "0")).join("");
+/** Clanker v5 token addresses all end in "cccc": a wall of them for the launches card. */
+const ADDRESS_WALL = Array.from({ length: 220 }, (_, i) => `0x${((i + 7) * 2654435761 >>> 0).toString(16).padStart(8, "0")}${((i + 3) * 40503 >>> 0).toString(16).slice(-4)}…cccc`).join("  ");
+
+/** Made-up tickers for the screens. */
+const MARKETS: [string, string, string, string, boolean][] = [
+  ["NEWT", "12m", "$0.0000412", "+38.2%", true],
+  ["BLOOP", "1h", "$0.000981", "+12.4%", true],
+  ["MOTH", "3h", "$0.0000077", "-9.1%", false],
+  ["ZAP", "5h", "$0.00213", "+4.7%", true],
+  ["KIWI", "9h", "$0.000164", "-2.3%", false],
+  ["ORBIT", "1d", "$0.0119", "+21.0%", true],
+];
 
 /** One step: a phone running Drade on a dark card, and the number and copy on a grey card beside it. */
 function Step({ n, title, body, children }: { n: string; title: string; body: string; children: React.ReactNode }) {
@@ -41,11 +59,16 @@ export default function Home() {
       <SiteHeader app={APP} />
 
       <section id="top" className="hero-night relative flex min-h-[100svh] items-center justify-center overflow-hidden px-5 pt-[10vh] text-center">
-        <h1 className="font-display relative mx-auto text-[8.4vw] leading-[0.98] font-semibold tracking-[-0.055em] whitespace-nowrap text-white lg:text-[112px]">
-          Trade perps with a
-          <br />
-          <span className="text-[#d4d4d4]">quantum identity.</span>
-        </h1>
+        <div className="relative">
+          <h1 className="font-display mx-auto text-[8.4vw] leading-[0.98] font-semibold tracking-[-0.055em] whitespace-nowrap text-white lg:text-[112px]">
+            Perps on every
+            <br />
+            <span className="text-[#d4d4d4]">Clanker token.</span>
+          </h1>
+          <p className="mx-auto mt-6 max-w-[34ch] text-[15px] leading-[1.4] text-white/60 sm:mt-8 sm:text-[19px]">
+            Trade with a play balance equal to your USDC on Base. Nothing is signed and nothing leaves your wallet.
+          </p>
+        </div>
       </section>
 
 
@@ -59,84 +82,127 @@ export default function Home() {
             </h2>
           }
         >
-          <Step n="01" title="Every Hyperliquid market." body="Live prices, order books and charts for every perp Hyperliquid lists, straight from Hyperliquid itself.">
-            <PhoneCard image="/screens/trade.jpg" alt="The Drade trade screen on a phone, showing the BTC/USD chart and order book" />
-          </Step>
-
-          <Step n="02" title="Size it before you sign it." body="Pick your leverage and amount, see the liquidation price, then place it. Hyperliquid's limits are checked first.">
-            <PhoneCard lift={26} image="/screens/order.jpg" alt="The Drade order sheet on a phone: a 10x BTC long for $1,000" />
-          </Step>
-
-          <Step n="03" title="One signature, one quantum key." body="Your wallet signs once and an ML-DSA-44 key is derived from it. No password, no backup phrase.">
+          <Step n="01" title="Every token over $5k." body="Any Clanker v5 token that reaches a $5k market cap gets its own perp market, whatever it is paired with.">
             <PhoneCard>
               <AppBar right={<span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-black">0x7c92…0714</span>} />
-              <div className="px-3.5 pt-5 text-white">
-                <div className="flex items-center gap-3">
-                  <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#3a3a3a] to-[#111] text-[14px] font-semibold">
-                    7c
-                    <span className="absolute -right-1 -bottom-1 rounded-full bg-white px-1.5 py-0.5 text-[9px] font-bold text-black">PQ</span>
+              <div className="px-3.5 pt-4 text-white">
+                <div className="flex items-center justify-between">
+                  <p className="text-[15px] font-semibold">Over $5k</p>
+                  <span className="flex items-center gap-1.5 text-[10px]" style={{ color: screen.muted }}>
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: screen.up }} />
+                    Live from Clanker
                   </span>
-                  <div>
-                    <p className="text-[15px] font-semibold">Quantum key</p>
-                    <p className="text-[11px]" style={{ color: screen.muted }}>Created from your wallet</p>
-                  </div>
                 </div>
-                <div className="mt-5 space-y-2">
-                  {[
-                    ["Connect wallet", "0x7c92…0714"],
-                    ["Derive quantum key", "ML-DSA-44"],
-                    ["Link wallet", "Signed"],
-                    ["Register", "Done"],
-                  ].map(([label, value]) => (
-                    <div key={label} className="flex items-center justify-between rounded-xl px-3 py-2.5 text-[11px]" style={{ background: screen.panel }}>
-                      <span className="flex items-center gap-2.5">
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-black" style={{ background: screen.up }}>✓</span>
-                        {label}
+                <div className="mt-3 space-y-1.5">
+                  {MARKETS.map(([ticker, age, price, change, up]) => (
+                    <div key={ticker} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[11px]" style={{ background: screen.panel }}>
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#4a4a4a] to-[#151515] text-[9px] font-bold">{ticker.slice(0, 2)}</span>
+                      <span className="flex-1">
+                        <span className="block font-semibold">${ticker}</span>
+                        <span className="block text-[9px]" style={{ color: screen.muted }}>Listed {age} ago</span>
                       </span>
-                      <span className="font-mono text-[9px]" style={{ color: screen.muted }}>{value}</span>
+                      <span className="text-right tabular-nums">
+                        <span className="block">{price}</span>
+                        <span className="block text-[9px]" style={{ color: up ? screen.up : screen.down }}>{change}</span>
+                      </span>
                     </div>
                   ))}
                 </div>
-                <div className="mt-3 rounded-xl p-3 text-[11px] leading-5" style={{ background: screen.panel, color: screen.muted }}>
-                  <p className="font-mono text-[10px] tracking-[0.12em] text-white/70">PUBLIC KEY · 1,312 BYTES</p>
-                  <p className="mt-2 font-mono text-[9px] leading-[14px] break-all">
-                    9f3c1a7be04d52c8a61e93f07bd24a6c15e8f93d70a2b4c6e1f08d5a3c79b2e4d6f1a08c3e5b7d92f4a6c81e0b3d5f7a9c2e4b6d8f0a1c3e5b7d9f2a4c6e8b0d…
-                  </p>
-                </div>
-                <div className="mt-4 flex h-10 items-center justify-center rounded-xl bg-white text-[13px] font-semibold text-black">Start trading</div>
               </div>
             </PhoneCard>
           </Step>
 
-          <Step n="04" title="Fund with USDC in seconds." body="Send USDC on HyperEVM from your own wallet. It lands as margin on Hyperliquid, with no bridge and no swap.">
-            <PhoneCard lift={42}>
-              <img src="/screens/trade.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-top" />
-              <div className="absolute inset-0 bg-black/65" />
-              <div className="absolute inset-x-0 bottom-0 rounded-t-[22px] border-t px-4 pt-4 pb-5 text-white" style={{ background: screen.panel, borderColor: screen.line }}>
-                <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/20" />
-                <div className="flex items-center justify-between">
-                  <p className="text-[15px] font-semibold">Fund with USDC</p>
-                  <span className="flex h-6 w-6 items-center justify-center rounded-md text-[11px]" style={{ background: screen.raised, color: screen.muted }}>✕</span>
+          <Step n="02" title="Long or short in seconds." body="Pick your margin and up to 2x leverage. See your liquidation price and max profit before you trade.">
+            <PhoneCard lift={26}>
+              <AppBar right={<span className="text-[11px] font-semibold">$BLOOP-PERP</span>} />
+              <div className="px-3.5 pt-4 text-white">
+                <div className="grid grid-cols-2 gap-1 rounded-xl p-1 text-center text-[12px] font-semibold" style={{ background: screen.panel }}>
+                  <span className="rounded-lg py-2 text-black" style={{ background: screen.up }}>Long</span>
+                  <span className="py-2" style={{ color: screen.muted }}>Short</span>
                 </div>
                 <div className="mt-3 rounded-xl px-3 py-2.5" style={{ background: screen.raised }}>
-                  <p className="text-[10px]" style={{ color: screen.muted }}>USDC to land on Hyperliquid</p>
+                  <p className="text-[10px]" style={{ color: screen.muted }}>Margin</p>
                   <div className="mt-0.5 flex items-center justify-between">
                     <span className="text-[22px] font-semibold tabular-nums">50.00</span>
                     <span className="flex items-center gap-1.5 text-[11px] font-medium">
-                      <img src="/logos/usdc.svg" alt="" className="h-4 w-4 invert" />
-                      USDC
+                      USD
                     </span>
                   </div>
                 </div>
+                <div className="mt-3 flex justify-between text-[11px]">
+                  {["1x", "1.25x", "1.5x", "1.75x", "2x"].map((x) => (
+                    <span key={x} className="rounded-lg px-2.5 py-1.5 font-semibold" style={x === "2x" ? { background: "#fff", color: "#000" } : { background: screen.panel, color: screen.muted }}>
+                      {x}
+                    </span>
+                  ))}
+                </div>
+                <div className="mt-3 space-y-1.5 rounded-xl p-3 text-[11px] tabular-nums" style={{ background: screen.panel }}>
+                  {[
+                    ["Size", "$99.80"],
+                    ["Entry", "$0.000981"],
+                    ["Liquidation", "$0.000541"],
+                    ["Max profit", "$249.50"],
+                  ].map(([label, value]) => (
+                    <div key={label} className="flex justify-between">
+                      <span style={{ color: screen.muted }}>{label}</span>
+                      <span>{value}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-4 flex h-10 items-center justify-center rounded-xl text-[13px] font-semibold text-black" style={{ background: screen.up }}>Long $BLOOP</div>
+              </div>
+            </PhoneCard>
+          </Step>
+
+          <Step n="03" title="Real prices, fake money." body="Every chart and fill uses the token's live price from its own Uniswap pool. Only the money is pretend.">
+            <PhoneCard>
+              <AppBar right={<span className="text-[11px] font-semibold">$NEWT-PERP</span>} />
+              <div className="px-3.5 pt-4 text-white">
+                <p className="text-[15px] font-semibold">Price check</p>
+                <p className="text-[11px]" style={{ color: screen.muted }}>Live from its Uniswap pool on Base</p>
+                <div className="mt-4 space-y-2">
+                  {[
+                    ["Price now", "$0.0000412", false],
+                    ["24h change", "+38.2%", false],
+                    ["You fill a long at", "$0.0000412", true],
+                  ].map(([label, value, strong]) => (
+                    <div
+                      key={String(label)}
+                      className="flex items-center justify-between rounded-xl px-3 py-3 text-[11px] tabular-nums"
+                      style={strong ? { background: "#fff", color: "#000" } : { background: screen.panel }}
+                    >
+                      <span style={strong ? undefined : { color: screen.muted }}>{label}</span>
+                      <span className="font-semibold">{value}</span>
+                    </div>
+                  ))}
+                </div>
+                <svg viewBox="0 0 240 90" className="mt-4 w-full" aria-hidden="true">
+                  <polyline points="0,70 20,66 40,68 60,58 80,60 100,50 120,52 140,40 160,44 180,30 200,34 220,22 240,6" fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="2" />
+                  <polyline points="0,72 40,69 80,64 120,56 160,48 200,40 240,32" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="2" strokeDasharray="4 4" />
+                </svg>
+                <div className="mt-1 flex justify-between text-[9px]" style={{ color: screen.muted }}>
+                  <span>— Price</span>
+                  <span>- - Your entry</span>
+                </div>
+              </div>
+            </PhoneCard>
+          </Step>
+
+          <Step n="04" title="Your USDC, mirrored." body="Connect a wallet and your balance matches its USDC on Base. No deposit, no approval, no signature. It never leaves your wallet.">
+            <PhoneCard lift={42}>
+              <div className="absolute inset-0 bg-[#0a0a0a]" />
+              <div className="absolute inset-x-0 bottom-0 rounded-t-[22px] border-t px-4 pt-4 pb-5 text-white" style={{ background: screen.panel, borderColor: screen.line }}>
+                <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/20" />
+                <div className="flex items-center justify-between">
+                  <p className="text-[15px] font-semibold">Long $BLOOP · 2x</p>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md text-[11px]" style={{ background: screen.raised, color: screen.muted }}>✕</span>
+                </div>
                 <div className="mt-2 flex items-center justify-between rounded-xl px-3 py-2.5 text-[11px]" style={{ background: screen.raised }}>
-                  <span style={{ color: screen.muted }}>You pay</span>
-                  <span className="flex items-center gap-1.5 font-medium">
-                    <img src="/logos/usdc.svg" alt="" className="h-4 w-4 invert" />
-                    USDC on HyperEVM
-                  </span>
+                  <span style={{ color: screen.muted }}>Margin</span>
+                  <span className="font-medium">$50.00 of $1,240.00</span>
                 </div>
                 <div className="mt-3 space-y-2.5 text-[11px]">
-                  {["Approve USDC", "Deposit to Hyperliquid", "USDC lands as margin"].map((step, index) => (
+                  {["Connect wallet", "Open position", "Live on $BLOOP-PERP"].map((step, index) => (
                     <div key={step} className="flex items-center gap-2.5" style={{ color: index < 2 ? "#fff" : screen.muted }}>
                       <span
                         className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full text-[9px] font-bold"
@@ -149,7 +215,7 @@ export default function Home() {
                     </div>
                   ))}
                 </div>
-                <div className="mt-4 flex h-10 items-center justify-center rounded-xl bg-white text-[13px] font-semibold text-black">Waiting for Hyperliquid</div>
+                <div className="mt-4 flex h-10 items-center justify-center rounded-xl bg-white text-[13px] font-semibold text-black">No signature needed</div>
               </div>
             </PhoneCard>
           </Step>
@@ -188,7 +254,7 @@ export default function Home() {
               </div>
               <div className="absolute inset-0 bg-gradient-to-b from-black via-black/30 to-black/70" />
               <p className="relative max-w-[20ch] p-6 text-[24px] leading-[1.12] tracking-[-0.03em] text-white/60 sm:p-10 sm:text-[36px] lg:text-[44px]">
-                <span className="font-medium text-white">For traders.</span> Long or short every Hyperliquid perp from your own wallet, in seconds.
+                <span className="font-medium text-white">For traders.</span> Long or short any Clanker token worth $5k or more, with up to 2x, risk free.
               </p>
             </div>
 
@@ -203,42 +269,38 @@ export default function Home() {
                   <span className="h-1.5 w-1.5 rounded-full bg-white/20 sm:h-2.5 sm:w-2.5" />
                   <span className="h-1.5 w-1.5 rounded-full bg-white/20 sm:h-2.5 sm:w-2.5" />
                   <span className="h-1.5 w-1.5 rounded-full bg-white/20 sm:h-2.5 sm:w-2.5" />
-                  <span className="ml-2 font-mono text-[7px] text-white/40 sm:ml-3 sm:text-[12px]">trade.ts</span>
+                  <span className="ml-2 font-mono text-[7px] text-white/40 sm:ml-3 sm:text-[12px]">your account</span>
                 </div>
                 <pre className="px-2.5 py-2.5 font-mono text-[6.5px] leading-[1.7] text-white/45 sm:px-5 sm:py-4 sm:text-[12px] lg:text-[13.5px]">
-                  <span className="text-white/25">{"// one seed, two keys"}</span>
+                  <span className="text-white/25">{"// play money, real prices"}</span>
                   {"\n"}
-                  <span className="text-white">const</span> agent = <span className="text-white">agentFromSeed</span>(seed);
-                  {"\n"}
-                  <span className="text-white">const</span> id = <span className="text-white">mlDsa44</span>(seed);
+                  balance{"  "}<span className="text-white">$1,240.00</span>
                   {"\n\n"}
-                  <span className="text-white">await</span> <span className="text-white">placeOrder</span>({"{"}
+                  <span className="text-white">long</span>{"   "}$BLOOP{"  "}2x{"  "}<span className="text-white/80">+$38.20</span>
                   {"\n"}
-                  {"  "}market: <span className="text-white/80">&quot;BTC&quot;</span>,
+                  <span className="text-white">short</span>{"  "}$MOTH{"   "}1x{"  "}<span className="text-white/80">+$9.10</span>
                   {"\n"}
-                  {"  "}side: <span className="text-white/80">&quot;buy&quot;</span>,
-                  {"\n"}
-                  {"  "}size: <span className="text-white/80">0.01</span>,
-                  {"\n"}
-                  {"}"});
+                  <span className="text-white">long</span>{"   "}$KIWI{"   "}2x{"  "}<span className="text-white/40">-$2.30</span>
+                  {"\n\n"}
+                  <span className="text-white/25">{"// nothing signed, nothing sent"}</span>
                 </pre>
               </div>
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/30" />
               <p className="relative max-w-[20ch] p-6 text-[24px] leading-[1.12] tracking-[-0.03em] text-white/60 sm:p-10 sm:text-[36px] lg:text-[44px]">
-                <span className="font-medium text-white">For builders.</span> Open-source key derivation and Hyperliquid signing you can read and reuse.
+                <span className="font-medium text-white">For practice.</span> Learn how a fresh launch trades before you put real money on one.
               </p>
             </div>
             <div className="audience group relative block h-full overflow-hidden rounded-[24px] bg-black sm:rounded-[32px]">
-              {/* A quantum public key, too long to read, fading into the dark. */}
+              {/* Clanker token addresses, one per launch, fading into the dark. */}
               <div className="key-wall absolute inset-0 font-mono text-[11px] leading-[1.9] tracking-[0.18em] break-all text-white/25 sm:text-[14px]" aria-hidden="true">
-                {KEY_HEX}
+                {ADDRESS_WALL}
               </div>
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black via-black/40 to-black/80" />
               <span className="absolute right-6 bottom-6 rounded-full border border-white/15 bg-white/5 px-4 py-2 font-mono text-[11px] text-white/70 backdrop-blur sm:right-10 sm:bottom-10 sm:text-[13px]">
-                ML-DSA-44 · 1,312 bytes
+                A new market every launch
               </span>
               <p className="relative max-w-[20ch] p-6 text-[24px] leading-[1.12] tracking-[-0.03em] text-white/60 sm:p-10 sm:text-[36px] lg:text-[44px]">
-                <span className="font-medium text-white">For the long run.</span> Your Drade identity is a post-quantum key, built to outlast the computers that break today&apos;s.
+                <span className="font-medium text-white">Every launch.</span> A Clanker token crosses $5k and its perp market opens on its own.
               </p>
             </div>
           </ScrollCards>

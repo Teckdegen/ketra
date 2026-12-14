@@ -80,6 +80,7 @@ export const screen = {
   line: "rgba(255,255,255,0.08)",
   muted: "rgba(255,255,255,0.5)",
   up: "#5cc28a",
+  down: "#e5484d",
 };
 
 export function AppBar({ right }: { right: React.ReactNode }) {

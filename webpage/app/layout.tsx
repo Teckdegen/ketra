@@ -23,8 +23,8 @@ const serif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "Drade · Quantum Perps on Hyperliquid",
-  description: "Trade Hyperliquid perps from your own wallet, with a post-quantum ML-DSA-44 identity.",
+  title: "Drade · Perps on every Clanker token",
+  description: "Perps on every Clanker token. Connect a wallet and long or short with a play balance equal to your USDC on Base, at live prices.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

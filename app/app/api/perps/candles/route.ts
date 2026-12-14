@@ -1,15 +1,16 @@
-import { candles, TIMEFRAMES, type Timeframe } from "@/lib/perps/hyperliquid";
+import { ADDRESS, CLANKER_TIMEFRAMES, clankerCandles } from "@/lib/perps/clanker";
+import type { Timeframe } from "@/lib/perps/types";
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
-  const name = params.get("market") ?? "";
+  const address = (params.get("market") ?? "").toLowerCase();
   const timeframe = (params.get("timeframe") ?? "1h") as Timeframe;
-  if (!/^[A-Za-z0-9]{1,20}-USD$/.test(name) || !TIMEFRAMES.includes(timeframe)) {
+  if (!ADDRESS.test(address) || !CLANKER_TIMEFRAMES.includes(timeframe)) {
     return Response.json({ error: "Unknown market or timeframe." }, { status: 400 });
   }
   try {
-    return Response.json({ candles: await candles(name, timeframe) });
+    return Response.json({ candles: await clankerCandles(address, timeframe) });
   } catch {
-    return Response.json({ error: "Hyperliquid did not answer." }, { status: 502 });
+    return Response.json({ error: "Clanker did not answer." }, { status: 502 });
   }
 }
