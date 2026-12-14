@@ -9,7 +9,7 @@ const X_URL = "https://x.com/dradeperps";
 const FAQ = [
   [
     "What is Drade?",
-    "Perps for every Clanker v5 token on Base. Connect a wallet, get a play balance equal to its USDC on Base, and long or short any Clanker token worth $5k or more with up to 2x, at live prices.",
+    "Drade is a perp DEX that lets you long or short any Clanker v5 token.",
   ],
   [
     "Which tokens can I trade?",
@@ -65,9 +65,6 @@ export default function Home() {
             <br />
             <span className="text-[#d4d4d4]">Clanker token.</span>
           </h1>
-          <p className="mx-auto mt-6 max-w-[34ch] text-[15px] leading-[1.4] text-white/60 sm:mt-8 sm:text-[19px]">
-            Trade with a play balance equal to your USDC on Base. Nothing is signed and nothing leaves your wallet.
-          </p>
         </div>
       </section>
 
@@ -272,7 +269,7 @@ export default function Home() {
                   <span className="ml-2 font-mono text-[7px] text-white/40 sm:ml-3 sm:text-[12px]">your account</span>
                 </div>
                 <pre className="px-2.5 py-2.5 font-mono text-[6.5px] leading-[1.7] text-white/45 sm:px-5 sm:py-4 sm:text-[12px] lg:text-[13.5px]">
-                  <span className="text-white/25">{"// play money, real prices"}</span>
+                  <span className="text-white/25">{"// live prices"}</span>
                   {"\n"}
                   balance{"  "}<span className="text-white">$1,240.00</span>
                   {"\n\n"}

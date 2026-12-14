@@ -24,7 +24,7 @@ const serif = Instrument_Serif({
 
 export const metadata: Metadata = {
   title: "Drade · Perps on every Clanker token",
-  description: "Perps on every Clanker token. Connect a wallet and long or short with a play balance equal to your USDC on Base, at live prices.",
+  description: "Drade is a perp DEX that lets you long or short any Clanker v5 token.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
